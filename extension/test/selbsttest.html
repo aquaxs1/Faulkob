@@ -267,6 +267,72 @@
       check("Nie zurück geklickt", backClicks === 0, String(backClicks));
       check("Neue Aufgabe mit leeren Feldern", document.getElementById("f1").value === "");
 
+      // --- Rückfrage nach der Abgabe (wie bei Helbling) ---------------------
+      const ohne = window.FaulkobPage.confirmSubmit({ probe: true });
+      check("Ohne Dialog keine Rückfrage", ohne.found === false, ohne.label || ohne.reason);
+
+      const dialog = document.createElement("div");
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("aria-modal", "true");
+      dialog.innerHTML = '<p>Wirklich abgeben?</p><button type="button" id="d-nein">Abbrechen</button> <button type="button" id="d-ja">Ja, abgeben</button>';
+      document.body.append(dialog);
+      let ja = 0;
+      let nein = 0;
+      dialog.querySelector("#d-ja").addEventListener("click", () => { ja += 1; dialog.remove(); });
+      dialog.querySelector("#d-nein").addEventListener("click", () => { nein += 1; });
+      const submitsBeforeConfirm = clicks;
+
+      const frage = window.FaulkobPage.confirmSubmit({ probe: true });
+      write(`confirmSubmit(probe): ${JSON.stringify(frage)}`);
+      check("Rückfrage gefunden, nicht geklickt", frage.found === true && ja === 0, frage.label || frage.reason);
+      check("„Ja, abgeben“ statt „Abbrechen“", /ja, abgeben/i.test(frage.label || ""), frage.label || "");
+      const bestaetigt = window.FaulkobPage.confirmSubmit({ probe: false });
+      check("Rückfrage bestätigt", bestaetigt.clicked === true && ja === 1 && nein === 0, `ja ${ja}, nein ${nein}`);
+      check("Abgabe-Knopf nicht erneut gedrückt", clicks === submitsBeforeConfirm, `${clicks - submitsBeforeConfirm}`);
+
+      // OK-Knöpfe zählen nur in einem Dialog.
+      const okDraussen = document.createElement("button");
+      okDraussen.type = "button";
+      okDraussen.textContent = "OK";
+      document.body.append(okDraussen);
+      check("OK außerhalb eines Dialogs ignoriert", window.FaulkobPage.confirmSubmit({ probe: true }).found === false);
+      const okDialog = document.createElement("dialog");
+      okDialog.append(okDraussen);
+      document.body.append(okDialog);
+      okDialog.show();
+      const ok = window.FaulkobPage.confirmSubmit({ probe: true });
+      check("OK im Dialog gefunden", ok.found === true && ok.label === "OK", ok.label || ok.reason);
+      okDialog.remove();
+
+      // Browser-Rückfrage (window.confirm) wird mit OK beantwortet und gezählt.
+      const originalConfirm = window.confirm;
+      window.FaulkobPage.armNativeDialogs();
+      const antwort = window.confirm("Wirklich abgeben?");
+      check("window.confirm beantwortet", antwort === true, String(antwort));
+      check("Browser-Rückfrage gezählt", window.FaulkobPage.confirmSubmit({ probe: true }).nativeDialogs === 1);
+      window.confirm = originalConfirm;
+      window.__faulkobArmed = false;
+
+      // --- Export ---------------------------------------------------------
+      const host = document.createElement("div");
+      host.id = "schatten";
+      host.attachShadow({ mode: "open" }).innerHTML = "<p>Text im Shadow-DOM</p>";
+      const geheim = document.createElement("input");
+      geheim.type = "password";
+      geheim.value = "streng-geheim";
+      document.body.append(host, geheim);
+      window.FaulkobPage.fill(dryRunPlan(window.FaulkobPage.extract()));
+      const snap = window.FaulkobPage.snapshot();
+      write(`snapshot(): ${snap.html.length} Zeichen HTML, ${snap.elements} Elemente, ${snap.shadowRoots} Shadow-DOM`);
+      check("Export enthält Shadow-DOM", snap.html.includes('<template shadowrootmode="open"><p>Text im Shadow-DOM</p>'));
+      check("Export enthält aktuelle Werte", /data-fk-value="Faulkob Testeingabe/.test(snap.html));
+      check("Export enthält Auswahl", snap.html.includes('data-fk-selected="Present Simple"'));
+      check("Export enthält angekreuzte Felder", snap.html.includes('data-fk-checked="true"'));
+      check("Export ohne Passwort", !snap.html.includes("streng-geheim"));
+      check("Export kennt Knöpfe mit Position", /<button[^>]*id="abgeben"[^>]*data-fk-box="/.test(snap.html));
+      host.remove();
+      geheim.remove();
+
       write(failures === 0 ? "ALLES GRÜN." : `${failures} Prüfung(en) fehlgeschlagen.`, failures === 0 ? "ok" : "bad");
     }
 

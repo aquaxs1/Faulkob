@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import { spawn, execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "0.5.1";
+const VERSION = "0.5.2";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = process.env.FAULKOB_CONFIG || path.join(HERE, "..", "config.json");
 const LOG_PATH = process.env.FAULKOB_LOG || path.join(HERE, "..", "server.log");
@@ -61,7 +61,7 @@ const MAX_FILLS = 60;
 const MAX_FILL_CHARS = 600;
 
 if (TOKEN.length < 32) {
-  log(`Kein gültiges Zugriffstoken in ${CONFIG_PATH} gefunden. Bitte Setup-Faulkob.ps1 erneut ausführen.`);
+  log(`Kein gültiges Zugriffstoken in ${CONFIG_PATH} gefunden. Bitte Setup-Faulkob.bat erneut ausführen.`);
   process.exit(1);
 }
 

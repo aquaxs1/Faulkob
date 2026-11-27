@@ -33,7 +33,7 @@ async function loadConfig() {
 }
 
 async function api(path, { method = "GET", body } = {}) {
-  if (!config) throw new Error("Testmodus ohne lokalen Dienst: dafür bitte Setup-Faulkob.ps1 ausführen.");
+  if (!config) throw new Error("Testmodus ohne lokalen Dienst: dafür bitte Setup-Faulkob.bat ausführen.");
   const headers = { "X-Faulkob-Token": config.token };
   if (method !== "GET") headers["Content-Type"] = "application/json";
   const response = await fetch(`http://127.0.0.1:${config.port}${path}`, {
@@ -185,6 +185,7 @@ function paint(s) {
   setBusy($("auto"), Boolean(auto));
   $("auto-stop").hidden = !auto;
   $("opt-rounds").disabled = Boolean(auto);
+  $("export").disabled = busyLocal;
 
   // Download-Balken in der Karte
   $("progress").hidden = !startBusy;
@@ -554,7 +555,7 @@ async function fillPlan(tabId, plan) {
  * Knopf drücken in zwei Schritten: erst in allen Frames suchen (ohne Klick),
  * dann nur im besten Frame klicken. So klickt nie mehr als ein Knopf.
  */
-async function clickInBestFrame(tabId, func, ref) {
+async function clickInBestFrame(tabId, func, ref, beforeClick) {
   const probes = await injectAll(tabId, func, [{ ref: ref || "", probe: true }]);
   let best = null;
   for (const probe of probes) {
@@ -566,12 +567,79 @@ async function clickInBestFrame(tabId, func, ref) {
     const reason = probes.map((probe) => probe.result?.reason).find(Boolean) || "Kein passender Knopf gefunden.";
     return { clicked: false, reason };
   }
+  if (beforeClick) await beforeClick(best.frameId);
   const clicks = await injectAll(tabId, func, [{ ref: ref || "", probe: false }], [best.frameId]);
   const result = clicks.map((click) => click.result).find((value) => value?.clicked);
   return result || { clicked: false, reason: best.result.reason || "Klick wurde nicht ausgeführt." };
 }
 
-const submitPage = (tabId, ref) => clickInBestFrame(tabId, window.FaulkobPage.submit, ref);
+const submitPage = (tabId, ref, beforeClick) => clickInBestFrame(tabId, window.FaulkobPage.submit, ref, beforeClick);
+
+/**
+ * Browser-Rückfragen (window.confirm) im Frame der Abgabe kurz selbst beantworten.
+ * Muss in der Welt der Seite laufen; scheitert das, bleibt es beim Klick.
+ */
+async function armNativeDialogs(tabId, frameId) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [frameId] },
+      world: "MAIN",
+      func: window.FaulkobPage.armNativeDialogs,
+    });
+  } catch {
+    // Ohne Zugriff auf den Frame bleibt nur die Suche nach einem Bestätigen-Knopf.
+  }
+}
+
+/**
+ * Nach der Abgabe nach einer Rückfrage („Wirklich abgeben?“) suchen und sie
+ * bestätigen. Höchstens zwei Bestätigungen, damit nie ein Kreis entsteht.
+ */
+async function confirmAfterSubmit(tabId, loop, waitMs = 4000) {
+  const confirmed = [];
+  let nativeDialogs = 0;
+  const started = Date.now();
+  while (Date.now() - started < waitMs && confirmed.length < 2) {
+    if (loop?.stop) break;
+    await sleep(confirmed.length ? 700 : 450);
+    let probes = [];
+    try {
+      probes = await injectAll(tabId, window.FaulkobPage.confirmSubmit, [{ probe: true }]);
+    } catch {
+      continue; // Seite lädt gerade neu.
+    }
+    let best = null;
+    for (const probe of probes) {
+      const result = probe.result;
+      if (!result) continue;
+      nativeDialogs = Math.max(nativeDialogs, result.nativeDialogs || 0);
+      if (result.found && (!best || result.rank < best.result.rank)) best = { frameId: probe.frameId, result };
+    }
+    if (!best) continue;
+    const clicks = await injectAll(tabId, window.FaulkobPage.confirmSubmit, [{ probe: false }], [best.frameId]);
+    const clicked = clicks.map((click) => click.result).find((value) => value?.clicked);
+    if (clicked) confirmed.push(clicked.label);
+  }
+  return { confirmed, nativeDialogs };
+}
+
+/** Abgeben und, wenn eingeschaltet, die Rückfrage danach bestätigen. */
+async function submitAndConfirm(tabId, ref, loop) {
+  const withConfirm = $("opt-confirm").checked;
+  const result = await submitPage(tabId, ref, withConfirm ? (frameId) => armNativeDialogs(tabId, frameId) : null);
+  if (!result.clicked || !withConfirm) return { ...result, confirmed: [], nativeDialogs: 0 };
+  const extra = await confirmAfterSubmit(tabId, loop);
+  return { ...result, ...extra };
+}
+
+/** Zeilen für den Bericht: was nach der Abgabe bestätigt wurde. */
+function confirmRows(result) {
+  const rows = (result.confirmed || []).map((label) => ({ label: "bestätigt", value: `„${label}“ geklickt`, tone: "ok" }));
+  if (result.nativeDialogs) {
+    rows.push({ label: "bestätigt", value: `${result.nativeDialogs} Browser-Rückfrage(n) mit OK beantwortet`, tone: "ok" });
+  }
+  return rows;
+}
 const advancePage = (tabId) => clickInBestFrame(tabId, window.FaulkobPage.advance, "");
 
 function planRows(report, plan) {
@@ -610,9 +678,10 @@ async function applyAndMaybeSubmit(plan, title) {
     const hints = [planHint(plan)];
 
     if (report.applied.length && $("opt-submit").checked) {
-      const submitResult = await submitPage(tab.id, plan.submit);
+      const submitResult = await submitAndConfirm(tab.id, plan.submit);
       if (submitResult.clicked) {
         rows.push({ label: "abgegeben", value: `„${submitResult.label}“ geklickt`, tone: "ok" });
+        rows.push(...confirmRows(submitResult));
         state += " · abgegeben";
         hints.push("Bitte auf der Seite prüfen, ob die Abgabe angekommen ist.");
       } else {
@@ -694,7 +763,7 @@ async function autoRun() {
       }
 
       setAutoState(`Aufgabe ${round} von ${rounds}: gebe ab …`);
-      const submitResult = await submitPage(tab.id, plan.submit);
+      const submitResult = await submitAndConfirm(tab.id, plan.submit, loop);
       if (!submitResult.clicked) {
         rows.push({ label: "nicht abgegeben", value: submitResult.reason, tone: "bad" });
         showPlan({ title, tone: "wait", state: "Abgabe offen", hint: planHint(plan), rows });
@@ -702,6 +771,7 @@ async function autoRun() {
         break;
       }
       rows.push({ label: "abgegeben", value: `„${submitResult.label}“ geklickt`, tone: "ok" });
+      rows.push(...confirmRows(submitResult));
       done += 1;
       showPlan({
         title,
@@ -752,6 +822,193 @@ async function autoRun() {
       `${summary} Bitte auf der Seite prüfen, was eingetragen und abgegeben wurde.`,
       done > 0 ? "" : "warn",
     );
+    await refresh();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Export: die offene Aufgabe als Datei speichern, damit sich nachvollziehen
+// lässt, wie eine Plattform (z. B. Helbling) ihre Aufgaben aufbaut.
+// ---------------------------------------------------------------------------
+
+const EXPORT_VERSION = 1;
+
+/** Wie injectAll, aber mit Zeitlimit: ein offenes Browser-Dialogfenster blockiert die Seite. */
+async function injectWithTimeout(tabId, func, args, ms = 15000) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error("Die Seite antwortet nicht. Ist ein Browser-Dialog offen? Dann zuerst schließen.")),
+      ms,
+    );
+  });
+  try {
+    return await Promise.race([injectAll(tabId, func, args), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function captureScreenshot(tab) {
+  try {
+    if (!chrome.tabs.captureVisibleTab) return { error: "nicht verfügbar" };
+    const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 75 });
+    return { dataUrl };
+  } catch (error) {
+    return { error: String(error?.message || error) };
+  }
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function saveFile(filename, text) {
+  const blob = new Blob([text], { type: "application/json" });
+  if (chrome.downloads?.download) {
+    // data:-Adresse statt blob:, damit der Download auch dann fertig wird,
+    // wenn sich das Popup beim Speichern-Dialog schließt.
+    const url = await blobToDataUrl(blob);
+    await chrome.downloads.download({ url, filename, conflictAction: "uniquify", saveAs: false });
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename.split("/").pop();
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+function exportFilename(url) {
+  let host = "seite";
+  try {
+    host = new URL(url).hostname.replace(/^www\./, "") || host;
+  } catch {
+    // Adresse unlesbar, Standardname behalten.
+  }
+  const now = new Date();
+  const pad = (value) => String(value).padStart(2, "0");
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+  return `Faulkob-Export/${host.replace(/[^a-z0-9.-]/gi, "_")}_${stamp}.json`;
+}
+
+/** Frames, die die Seite einbettet, die Faulkob aber nicht lesen durfte. */
+function unreadFrames(frames) {
+  const bare = (url) => String(url || "").split("#")[0];
+  const read = new Set(frames.map((frame) => bare(frame.url)));
+  const missing = [];
+  for (const frame of frames) {
+    for (const child of frame.iframes || []) {
+      if (/^(about:|javascript:)/.test(child.src) || read.has(bare(child.src))) continue;
+      missing.push({ src: child.src, parent: frame.url, visible: child.visible, box: child.box });
+    }
+  }
+  return missing;
+}
+
+async function probeAll(tabId, func, args) {
+  try {
+    const results = await injectWithTimeout(tabId, func, args, 8000);
+    return results.map((entry) => ({ frameId: entry.frameId, ...(entry.result || {}) }));
+  } catch (error) {
+    return [{ error: String(error?.message || error) }];
+  }
+}
+
+async function exportTask() {
+  busyLocal = true;
+  paint(status || {});
+  try {
+    const tab = await activeTab();
+
+    // Zuerst lesen wie beim Ausfüllen: setzt die Referenzen, die dann im Export stehen.
+    let read = null;
+    try {
+      const page = await readActivePage();
+      read = { title: page.title, url: page.url, chars: page.text.length, text: page.text, controls: page.controls };
+    } catch (error) {
+      read = { error: String(error?.message || error) };
+    }
+
+    const injections = await injectWithTimeout(tab.id, window.FaulkobPage.snapshot, []);
+    const frames = injections
+      .filter((entry) => entry.result)
+      .map((entry) => ({ frameId: entry.frameId, documentId: entry.documentId || "", ...entry.result }));
+    if (!frames.length) throw new Error("Die Seite konnte nicht gelesen werden.");
+
+    const probes = {
+      submit: await probeAll(tab.id, window.FaulkobPage.submit, [{ ref: "", probe: true }]),
+      confirm: await probeAll(tab.id, window.FaulkobPage.confirmSubmit, [{ probe: true }]),
+      advance: await probeAll(tab.id, window.FaulkobPage.advance, [{ ref: "", probe: true }]),
+    };
+    const screenshot = await captureScreenshot(tab);
+    const missing = unreadFrames(frames);
+
+    const data = {
+      faulkobExport: EXPORT_VERSION,
+      faulkobVersion: chrome.runtime.getManifest?.().version || "",
+      exportedAt: new Date().toISOString(),
+      tab: { url: tab.url, title: tab.title },
+      userAgent: navigator.userAgent,
+      summary: {
+        frames: frames.length,
+        unreadFrames: missing.length,
+        controls: read?.controls?.length ?? 0,
+        images: frames.reduce((count, frame) => count + frame.images.length, 0),
+        visibleDialogs: frames.reduce((count, frame) => count + frame.dialogs.filter((d) => d.visible).length, 0),
+      },
+      read,
+      probes,
+      unreadFrames: missing,
+      frames,
+      screenshot,
+    };
+    window.faulkobLastExport = data; // für den Prüfstand
+
+    const filename = exportFilename(tab.url);
+    await saveFile(filename, JSON.stringify(data, null, 1));
+
+    const best = (list) =>
+      list.filter((entry) => entry.found).sort((a, b) => a.rank - b.rank)[0];
+    const submitHit = best(probes.submit);
+    const confirmHit = best(probes.confirm);
+    const advanceHit = best(probes.advance);
+    const rows = [
+      { label: "Datei", value: `Downloads/${filename}`, tone: "ok" },
+      { label: "Frames gelesen", value: String(frames.length), tone: "ok" },
+      {
+        label: "Frames ohne Zugriff",
+        value: missing.length ? missing.map((entry) => entry.src).join(" · ") : "keine",
+        tone: missing.length ? "bad" : "ok",
+      },
+      { label: "Bedienelemente", value: String(data.summary.controls), tone: data.summary.controls ? "ok" : "skip" },
+      { label: "Bilder", value: String(data.summary.images), tone: "ok" },
+      { label: "Abgabe-Knopf", value: submitHit ? `„${submitHit.label}“` : "nicht gefunden", tone: submitHit ? "ok" : "skip" },
+      { label: "Rückfrage", value: confirmHit ? `„${confirmHit.label}“` : "keine offen", tone: "ok" },
+      { label: "Weiter-Knopf", value: advanceHit ? `„${advanceHit.label}“` : "nicht gefunden", tone: advanceHit ? "ok" : "skip" },
+      {
+        label: "Bildschirmfoto",
+        value: screenshot.dataUrl ? "ja" : `nein (${screenshot.error})`,
+        tone: screenshot.dataUrl ? "ok" : "skip",
+      },
+    ];
+    showPlan({
+      title: `Export · ${tab.title || "Seite"}`,
+      tone: "ok",
+      state: `Export gespeichert · ${formatTime(Date.now())}`,
+      hint: "Am besten drei Exporte pro Aufgabe: vor der Abgabe, mit offener Rückfrage nach „Abgeben“ und nach der Bestätigung.",
+      rows,
+    });
+    return `Export gespeichert: Downloads/${filename}`;
+  } finally {
+    busyLocal = false;
     await refresh();
   }
 }
@@ -842,13 +1099,18 @@ $("submit").addEventListener("click", () =>
     const tab = await activeTab();
     busyLocal = true;
     try {
-      const result = await submitPage(tab.id, lastPlan?.submit || "");
+      const result = await submitAndConfirm(tab.id, lastPlan?.submit || "");
       if (!result.clicked) throw new Error(result.reason);
-      return `„${result.label}“ geklickt. Bitte auf der Seite prüfen, ob die Abgabe angekommen ist.`;
+      const extra = result.confirmed.length ? ` Rückfrage bestätigt: „${result.confirmed.join("“, „")}“.` : "";
+      return `„${result.label}“ geklickt.${extra} Bitte auf der Seite prüfen, ob die Abgabe angekommen ist.`;
     } finally {
       busyLocal = false;
     }
   }),
+);
+
+$("export").addEventListener("click", () =>
+  runAction($("export"), "Exportiere die Aufgabe …", exportTask),
 );
 
 $("auto").addEventListener("click", () => {
@@ -883,10 +1145,12 @@ $("copy").addEventListener("click", async () => {
 });
 
 // Einstellungen überleben das Schließen des Popups.
-function bindSwitch(id, key) {
+function bindSwitch(id, key, fallback = false) {
   const input = $(id);
+  input.checked = fallback;
   try {
-    input.checked = localStorage.getItem(key) === "1";
+    const stored = localStorage.getItem(key);
+    if (stored !== null) input.checked = stored === "1";
   } catch {
     // Privater Modus ohne Speicher: Standardstellung behalten.
   }
@@ -921,6 +1185,7 @@ function bindNumber(id, key) {
 (async () => {
   bindSwitch("opt-submit", "faulkob.autoSubmit");
   bindSwitch("opt-dry", "faulkob.dryRun");
+  bindSwitch("opt-confirm", "faulkob.confirm", true);
   bindNumber("opt-rounds", "faulkob.rounds");
   try {
     config = await loadConfig();
@@ -931,7 +1196,7 @@ function bindNumber(id, key) {
     offline = true;
     config = null;
     setMessage(
-      "Testmodus: kein lokaler Dienst eingerichtet. Ausfüllen, Abgeben und Automatik arbeiten mit Platzhaltern. Für echte Antworten Setup-Faulkob.ps1 ausführen.",
+      "Testmodus: kein lokaler Dienst eingerichtet. Ausfüllen, Abgeben und Automatik arbeiten mit Platzhaltern. Für echte Antworten Setup-Faulkob.bat ausführen.",
       "warn",
     );
   }

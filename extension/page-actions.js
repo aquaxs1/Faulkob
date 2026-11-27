@@ -1,6 +1,6 @@
 // Faulkob – Seitenaktionen.
 //
-// Die drei Funktionen unten werden per chrome.scripting.executeScript in jeden
+// Die Funktionen unten werden per chrome.scripting.executeScript in jeden
 // Frame des aktiven Tabs injiziert. Chrome überträgt dabei nur den Quelltext der
 // Funktion, nicht ihre Umgebung: deshalb ist jede Funktion vollständig in sich
 // geschlossen und benutzt keine Hilfsfunktion von außerhalb.
@@ -586,5 +586,324 @@
     };
   }
 
-  window.FaulkobPage = { extract, fill, submit, advance, fingerprint };
+  // -------------------------------------------------------------------------
+  // Abgabe bestätigen
+  // Manche Plattformen (z. B. Helbling) fragen nach „Abgeben“ noch einmal nach.
+  // Gesucht wird zuerst in sichtbaren Dialogen; außerhalb eines Dialogs zählen
+  // nur eindeutige Wörter wie „Bestätigen“. probe:true sucht nur.
+  // -------------------------------------------------------------------------
+  function confirmSubmit(options) {
+    const probe = Boolean(options?.probe);
+    const BLOCK =
+      /abmelden|ausloggen|logout|löschen|loeschen|delete|zurücksetzen|zuruecksetzen|reset|verwerfen|abbrechen|cancel|zurück|zurueck|\bback\b|\bnein\b|\bno\b|konto|passwort|bezahlen|kaufen|später|spaeter|bearbeiten|ändern|aendern/i;
+    const PRIORITY = [
+      /bestätigen|bestaetigen|\bconfirm\b|endgültig|endgueltig|ja,? (jetzt )?abgeben|jetzt abgeben|wirklich abgeben|trotzdem abgeben/i,
+      /^\s*(ja|yes)\b|\babgeben\b|\babsenden\b|\babschicken\b|\bsubmit\b|\bsenden\b|\beinreichen\b/i,
+      /^\s*(ok|okay|fertig|verstanden|alles klar)\s*!?\s*$/i,
+    ];
+    const SELECTOR = "button, input[type='submit'], input[type='button'], [role='button'], a[href], .btn";
+    const DIALOG =
+      "dialog[open], [role='dialog'], [role='alertdialog'], [aria-modal='true'], .modal, [class*='modal'], [class*='Modal'], [class*='dialog'], [class*='Dialog'], [class*='popup'], [class*='Popup'], [class*='overlay'], [class*='Overlay']";
+
+    const clean = (value, max = 160) =>
+      String(value ?? "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, max);
+
+    const deepAll = (selector) => {
+      const found = [];
+      const walk = (root, depth) => {
+        if (depth > 6) return;
+        for (const el of root.querySelectorAll("*")) {
+          if (el.matches(selector)) found.push(el);
+          if (el.shadowRoot) walk(el.shadowRoot, depth + 1);
+        }
+      };
+      walk(document, 0);
+      return found;
+    };
+
+    const isVisible = (el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      const style = getComputedStyle(el);
+      return style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity) !== 0;
+    };
+
+    const usable = (el) => el && isVisible(el) && !el.disabled && el.getAttribute("aria-disabled") !== "true";
+
+    const textOf = (el) =>
+      clean(el.innerText || el.value || el.getAttribute("aria-label") || el.getAttribute("title") || "");
+
+    // closest() endet an einer Shadow-Grenze; deshalb über den Host weitersuchen.
+    const dialogOf = (el) => {
+      let node = el;
+      while (node) {
+        const hit = node.closest?.(DIALOG);
+        if (hit) return hit;
+        const root = node.getRootNode?.();
+        node = root && root.host ? root.host : null;
+      }
+      return null;
+    };
+
+    const nativeDialogs = Number(document.documentElement?.dataset?.faulkobDialogs || 0);
+    const dialogs = deepAll(DIALOG).filter(isVisible).length;
+
+    let best = null;
+    let bestRank = 99;
+    for (const el of deepAll(SELECTOR)) {
+      if (!usable(el)) continue;
+      const text = textOf(el);
+      if (!text || BLOCK.test(text)) continue;
+      const found = PRIORITY.findIndex((pattern) => pattern.test(text));
+      if (found < 0) continue;
+      const inDialog = Boolean(dialogOf(el));
+      // Außerhalb eines Dialogs nur eindeutige Bestätigungen, sonst würde der
+      // normale „Abgeben“-Knopf ein zweites Mal gedrückt.
+      if (!inDialog && found > 0) continue;
+      const rank = found + (inDialog ? 0 : 10);
+      if (rank >= bestRank) continue;
+      best = el;
+      bestRank = rank;
+    }
+
+    if (!best) {
+      return { found: false, clicked: false, rank: 99, dialogs, nativeDialogs, reason: "Keine Rückfrage gefunden.", url: location.href };
+    }
+    const label = textOf(best) || "Bestätigen";
+    if (probe) return { found: true, clicked: false, rank: bestRank, label, dialogs, nativeDialogs, url: location.href };
+    best.scrollIntoView({ block: "center" });
+    best.click();
+    return { found: true, clicked: true, rank: bestRank, label, dialogs, nativeDialogs, url: location.href };
+  }
+
+  // -------------------------------------------------------------------------
+  // Browser-Rückfragen (window.confirm/alert) für kurze Zeit selbst beantworten.
+  // Läuft in der Welt der Seite ("MAIN"), sonst sieht die Seite die Änderung
+  // nicht. Nach 20 Sekunden ist alles wieder wie vorher.
+  // -------------------------------------------------------------------------
+  function armNativeDialogs() {
+    const root = document.documentElement;
+    if (!root) return { armed: false };
+    if (window.__faulkobArmed) return { armed: true, again: true };
+    const original = { confirm: window.confirm, alert: window.alert };
+    const count = () => {
+      root.dataset.faulkobDialogs = String(Number(root.dataset.faulkobDialogs || 0) + 1);
+    };
+    window.__faulkobArmed = true;
+    window.confirm = function () {
+      count();
+      return true;
+    };
+    window.alert = function () {
+      count();
+    };
+    setTimeout(() => {
+      window.confirm = original.confirm;
+      window.alert = original.alert;
+      window.__faulkobArmed = false;
+    }, 20000);
+    return { armed: true };
+  }
+
+  // -------------------------------------------------------------------------
+  // Export: die ganze Seite so festhalten, wie Faulkob sie sieht.
+  // Liefert pro Frame das DOM mit Shadow-DOM (als <template shadowrootmode>),
+  // aktuellen Feldwerten, Sichtbarkeit, Bildern, Dialogen und Unterframes.
+  // Passwörter und versteckte Felder werden nie mit Wert exportiert.
+  // -------------------------------------------------------------------------
+  function snapshot() {
+    const MAX_HTML = 3_000_000;
+    const MAX_SCRIPT = 600;
+    const MAX_STYLE = 4000;
+    const VOID = new Set([
+      "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr",
+    ]);
+    const SECRET_TYPES = new Set(["password", "hidden"]);
+
+    const esc = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const escAttr = (value) => esc(value).replace(/"/g, "&quot;");
+    const shorten = (value, max) => {
+      const text = String(value ?? "");
+      return text.length > max ? `${text.slice(0, max)}…[${text.length - max} Zeichen gekürzt]` : text;
+    };
+    const rectOf = (el) => {
+      const r = el.getBoundingClientRect();
+      return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
+    };
+    const visible = (el) => {
+      if (typeof el.checkVisibility === "function") return el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+
+    let size = 0;
+    let truncated = false;
+    const out = [];
+    const push = (text) => {
+      if (truncated) return;
+      size += text.length;
+      if (size > MAX_HTML) {
+        truncated = true;
+        out.push("\n<!-- FAULKOB: Export hier abgeschnitten -->");
+        return;
+      }
+      out.push(text);
+    };
+
+    const attrsOf = (el) => {
+      const tag = el.tagName.toLowerCase();
+      const type = String(el.getAttribute("type") || "").toLowerCase();
+      const secret = tag === "input" && SECRET_TYPES.has(type);
+      const parts = [];
+      for (const attr of el.attributes) {
+        let value = attr.value;
+        if (attr.name === "value" && secret) value = "***";
+        if ((attr.name === "src" || attr.name === "href" || attr.name === "srcset") && value.startsWith("data:")) {
+          value = shorten(value, 120);
+        }
+        if (attr.name === "style") value = shorten(value, 400);
+        parts.push(`${attr.name}="${escAttr(shorten(value, 2000))}"`);
+      }
+      // Aktueller Zustand, nicht nur das, was im HTML-Quelltext steht.
+      if (tag === "input") {
+        if (type === "checkbox" || type === "radio") {
+          if (el.checked) parts.push('data-fk-checked="true"');
+        } else if (!secret && el.value) {
+          parts.push(`data-fk-value="${escAttr(shorten(el.value, 4000))}"`);
+        } else if (secret && el.value) {
+          parts.push('data-fk-value="***"');
+        }
+      }
+      if (tag === "select" && el.selectedOptions?.[0]) {
+        parts.push(`data-fk-selected="${escAttr(shorten(el.selectedOptions[0].text, 200))}"`);
+      }
+      if (tag === "textarea" && el.value) parts.push(`data-fk-value="${escAttr(shorten(el.value, 8000))}"`);
+      if (el.disabled) parts.push('data-fk-disabled="true"');
+      if (!visible(el)) parts.push('data-fk-hidden="true"');
+      else if (/^(input|textarea|select|button|a|img|svg|canvas|video|audio|iframe|dialog)$/.test(tag) || el.isContentEditable || el.getAttribute("role")) {
+        parts.push(`data-fk-box="${rectOf(el).join(",")}"`);
+      }
+      return parts.length ? ` ${parts.join(" ")}` : "";
+    };
+
+    const walk = (node, depth) => {
+      if (truncated || depth > 60) return;
+      if (node.nodeType === Node.TEXT_NODE) {
+        push(esc(node.nodeValue));
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const el = node;
+      const tag = el.tagName.toLowerCase();
+      push(`<${tag}${attrsOf(el)}>`);
+      if (el.shadowRoot) {
+        push(`<template shadowrootmode="${el.shadowRoot.mode}">`);
+        for (const child of el.shadowRoot.childNodes) walk(child, depth + 1);
+        push("</template>");
+      }
+      if (VOID.has(tag)) return;
+      if (tag === "script") {
+        push(esc(shorten(el.textContent, MAX_SCRIPT)));
+      } else if (tag === "style") {
+        push(esc(shorten(el.textContent, MAX_STYLE)));
+      } else if (tag === "textarea") {
+        push(esc(shorten(el.value, 8000)));
+      } else {
+        const children = tag === "template" ? el.content.childNodes : el.childNodes;
+        for (const child of children) walk(child, depth + 1);
+      }
+      push(`</${tag}>`);
+    };
+
+    if (document.doctype) push(`<!doctype ${document.doctype.name}>\n`);
+    if (document.documentElement) walk(document.documentElement, 0);
+
+    const all = [];
+    const collect = (root, depth) => {
+      if (depth > 6) return;
+      for (const el of root.querySelectorAll("*")) {
+        all.push(el);
+        if (el.shadowRoot) collect(el.shadowRoot, depth + 1);
+      }
+    };
+    collect(document, 0);
+
+    const iframes = all
+      .filter((el) => el.tagName === "IFRAME" || el.tagName === "FRAME")
+      .slice(0, 40)
+      .map((el) => ({
+        src: shorten(el.src || el.getAttribute("src") || (el.hasAttribute("srcdoc") ? "about:srcdoc" : "about:blank"), 500),
+        name: el.name || "",
+        id: el.id || "",
+        box: rectOf(el),
+        visible: visible(el),
+      }));
+
+    const images = [];
+    for (const el of all) {
+      if (images.length >= 60) break;
+      const tag = el.tagName;
+      let src = "";
+      if (tag === "IMG") src = el.currentSrc || el.src;
+      else if (tag === "svg" || tag === "CANVAS" || tag === "VIDEO") src = `<${tag.toLowerCase()}>`;
+      else {
+        const bg = getComputedStyle(el).backgroundImage;
+        if (bg && bg !== "none" && bg.includes("url(")) src = `background: ${bg}`;
+      }
+      if (!src) continue;
+      const box = rectOf(el);
+      if (box[2] < 24 || box[3] < 24) continue;
+      images.push({
+        tag: tag.toLowerCase(),
+        src: shorten(src, 500),
+        alt: shorten(el.getAttribute("alt") || el.getAttribute("aria-label") || el.getAttribute("title") || "", 200),
+        natural: tag === "IMG" ? [el.naturalWidth, el.naturalHeight] : null,
+        box,
+        visible: visible(el),
+      });
+    }
+
+    const dialogs = all
+      .filter((el) =>
+        el.matches(
+          "dialog, [role='dialog'], [role='alertdialog'], [aria-modal='true'], [class*='modal'], [class*='Modal'], [class*='dialog'], [class*='Dialog'], [class*='popup'], [class*='Popup'], [class*='overlay'], [class*='Overlay']",
+        ),
+      )
+      .slice(0, 30)
+      .map((el) => ({
+        tag: el.tagName.toLowerCase(),
+        role: el.getAttribute("role") || "",
+        cls: shorten(el.getAttribute("class") || "", 160),
+        visible: visible(el),
+        text: shorten(String(el.innerText || "").replace(/\s+/g, " ").trim(), 300),
+      }));
+
+    return {
+      isTop: window === window.top,
+      url: location.href,
+      title: document.title,
+      readyState: document.readyState,
+      viewport: {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: window.devicePixelRatio,
+        scrollX: Math.round(window.scrollX),
+        scrollY: Math.round(window.scrollY),
+      },
+      text: shorten(document.body?.innerText || "", 40000),
+      html: out.join(""),
+      truncated,
+      elements: all.length,
+      shadowRoots: all.filter((el) => el.shadowRoot).length,
+      iframes,
+      images,
+      dialogs,
+      nativeDialogs: Number(document.documentElement?.dataset?.faulkobDialogs || 0),
+    };
+  }
+
+  window.FaulkobPage = { extract, fill, submit, advance, fingerprint, confirmSubmit, armNativeDialogs, snapshot };
 })();
