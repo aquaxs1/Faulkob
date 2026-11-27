@@ -1,4 +1,4 @@
-FAULKOB 0.5.1 – WINDOWS CONTROL PANEL
+FAULKOB 0.5.2 – WINDOWS CONTROL PANEL
 =====================================
 
 WAS FAULKOB IST
@@ -9,6 +9,27 @@ WAS FAULKOB IST
 - Chrome-Popup als Control Panel mit Status, Start, Stopp, Aufgabenanalyse,
   automatischer Eingabe, automatischer Abgabe und Automatik über mehrere Aufgaben.
 - Keine kostenpflichtige KI-API, alles läuft auf deinem PC.
+
+NEU IN 0.5.2
+- Setup per Doppelklick: Setup-Faulkob.bat startet das PowerShell-Setup, ohne
+  dass die Ausführungsrichtlinie geändert werden muss.
+- Rückfrage nach der Abgabe: Plattformen wie Helbling fragen nach "Abgeben"
+  noch einmal nach. Mit dem Schalter "Rückfrage nach der Abgabe bestätigen"
+  (standardmäßig an) sucht Faulkob danach vier Sekunden lang eine Rückfrage
+  und klickt "Bestätigen", "Ja, abgeben", "OK" usw. Gesucht wird in sichtbaren
+  Dialogen; außerhalb eines Dialogs zählen nur eindeutige Wörter wie
+  "Bestätigen". "Abbrechen", "Nein" und "Zurück" werden nie geklickt.
+  Browser-Rückfragen (window.confirm) werden im Frame der Abgabe 20 Sekunden
+  lang mit OK beantwortet. Bisher blieb die Automatik dadurch nach der ersten
+  Aufgabe stehen, weil die Abgabe nie wirklich ankam.
+- Karte "Export": speichert die offene Aufgabe als JSON-Datei in
+  Downloads\Faulkob-Export\. Drin stehen alle lesbaren Frames als HTML mit
+  Shadow-DOM, aktuellen Feldwerten, Sichtbarkeit und Position, die Liste der
+  Frames ohne Zugriff, alle Bilder, offene Dialoge, was Faulkob als Abgabe-,
+  Bestätigungs- und Weiter-Knopf klicken würde, und ein Bildschirmfoto.
+  Der Export klickt nichts. Passwörter und versteckte Felder werden ohne Wert
+  exportiert. Die Datei enthält den Seiteninhalt, also auch deinen Namen.
+- Neue Berechtigung "Downloads" für den Export.
 
 NEU IN 0.5.1
 - Testmodus: die Erweiterung startet jetzt auch ohne lokalen Dienst und ohne
@@ -67,13 +88,13 @@ NEU IN 0.3.1
 
 INSTALLATION
 1. ZIP entpacken.
-2. Rechtsklick auf Setup-Faulkob.ps1 > Mit PowerShell ausführen.
-   Falls Windows die Ausführung blockiert, PowerShell im entpackten Ordner öffnen
-   und für diese Sitzung ausführen:
-      Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-      .\Setup-Faulkob.ps1
+2. Doppelklick auf Setup-Faulkob.bat.
+   Zeigt Windows "Der Computer wurde durch Windows geschützt", auf
+   "Weitere Informationen" > "Trotzdem ausführen" klicken.
    Für Grafikkarten mit weniger als 16 GB VRAM ein kleineres Modell wählen:
-      .\Setup-Faulkob.ps1 -Model qwen3:8b
+   Eingabeaufforderung im entpackten Ordner öffnen und eingeben:
+      Setup-Faulkob.bat -Model qwen3:8b
+   (Setup-Faulkob.ps1 lässt sich weiterhin direkt mit PowerShell starten.)
 3. Das Setup nutzt winget. Bei Bedarf fragt Windows nach Berechtigungen.
 4. Danach Chrome öffnen: chrome://extensions
 5. Entwicklermodus aktivieren > Entpackte Erweiterung laden.
@@ -83,7 +104,7 @@ INSTALLATION
    dass das Modell installiert ist.
 
 UPDATE
-- Neue Version entpacken und Setup-Faulkob.ps1 erneut ausführen.
+- Neue Version entpacken und Setup-Faulkob.bat erneut ausführen.
 - Danach in chrome://extensions bei Faulkob auf "Neu laden" (Pfeil-Symbol) klicken.
 
 TESTEN OHNE KI-MODELL (kein Setup, kein Ollama, kein Download)
@@ -121,6 +142,24 @@ SELBSTTESTS (ohne KI)
   Protokoll rechts muss mit "ALLES GRÜN." enden.
 - Plan-Job des lokalen Dienstes prüfen (ohne Ollama, ohne Modell):
       node "%LOCALAPPDATA%\Faulkob\local-server\test\solve-test.mjs"
+
+AUFGABE EXPORTIEREN (z. B. Helbling)
+Damit Faulkob an eine Plattform angepasst werden kann, braucht es Exporte echter
+Aufgaben. So geht es:
+1. Aufgabe öffnen, Popup öffnen, "Aufgabe exportieren". Das Popup zeigt, wie
+   viele Frames gelesen wurden, welche Frames gesperrt sind und welche Knöpfe
+   Faulkob gefunden hat.
+2. Pro Aufgabe am besten drei Exporte:
+   a) die Aufgabe vor der Abgabe,
+   b) nach dem Klick auf "Abgeben", während die Rückfrage offen ist,
+   c) nach der Bestätigung (Ergebnis- oder Weiter-Seite).
+3. Je ein Beispiel für Reading, Writing und eine Aufgabe mit Bild.
+4. Die Dateien liegen in Downloads\Faulkob-Export\.
+Ist ein Browser-Dialog offen (graues Fenster von Chrome selbst), reagiert die
+Seite nicht. Dann meldet der Export das nach 15 Sekunden; den Dialog dann
+fotografieren und schließen.
+Steht unter "Frames ohne Zugriff" eine Adresse, steckt die Übung in einem Frame
+einer fremden Domain. Diese Domain muss in host_permissions eingetragen werden.
 
 FEHLERSUCHE
 - Protokoll des Hintergrunddienstes: %LOCALAPPDATA%\Faulkob\server.log

@@ -1,5 +1,42 @@
-(vielleicht: test-Version ohne Ki bauen nur zu schauen ob es funktioniert)
-1. automatische Eingabe fixen
-2. automatisch abgeben
-3. automatisch neue aufgabe starten
-4. alles Testen
+FAULKOB BAUPLAN
+===============
+
+ERLEDIGT (0.4 bis 0.5.1)
+[x] Testversion ohne KI, um Lesen/Ausfüllen/Abgeben zu prüfen
+[x] 1. automatische Eingabe fixen
+[x] 2. automatisch abgeben
+[x] 3. automatisch neue Aufgabe starten
+[x] 4. alles testen (Selbsttest, Popup-Prüfstand, Plan-Test)
+
+0.5.2 – HELBLING VORBEREITEN
+[x] Setup-Faulkob.bat zum Doppelklicken (ruft Setup-Faulkob.ps1 auf)
+[x] Export-Tool im Popup: Aufgabe als Datei speichern (Frames, Shadow-DOM,
+    Feldwerte, Knöpfe, Bilder, Dialoge, gesperrte Frames, Bildschirmfoto)
+[x] Abgeben + Bestätigen: nach der Abgabe Rückfrage suchen und bestätigen,
+    window.confirm im Abgabe-Frame mit OK beantworten. Prüfstand-Attrappe
+    fragt jetzt wie Helbling nach.
+[ ] Auf Helbling exportieren (DU): je Reading, Writing, Bildaufgabe drei
+    Exporte: vor der Abgabe, mit offener Rückfrage, nach der Bestätigung.
+[ ] Exporte auswerten (ICH): wie Helbling Aufgaben, Felder, Lesetexte, Bilder,
+    Rückfrage und Weiter-Knopf darstellt. Ergebnis in HELBLING.txt festhalten.
+[ ] Helbling-Domains in host_permissions, falls die Übung in fremden Frames steckt
+[ ] Rückfrage und Weiter-Knopf an die echten Helbling-Texte anpassen,
+    Helbling-Attrappe im Prüfstand nach dem Export nachbauen
+
+0.6.0 – AUFGABENTYPEN (READING, WRITING, BILD)
+[ ] Grenzen anheben: Antwort bis 6000 Zeichen für Writing-Felder,
+    Feldwerte bis 2000 Zeichen lesen, Aufgabenblock statt ganzer Seite
+[ ] Aufgabentyp erkennen (reading / writing / bild, auch gemischt),
+    Umschalter im Popup: Automatisch / Reading / Writing / Bild
+[ ] Plan-Prompt aus Bausteinen je Typ
+[ ] Writing: Wortzahl aus der Aufgabe lesen, zählen, einmal nachbessern;
+    Absätze in textarea und Rich-Text-Editor; "Writing vor Abgabe anzeigen"
+[ ] Reading: Lesetext und Fragen getrennt, Beleg-Zitat pro Antwort im Bericht
+[ ] Bild: Bilder per Bildschirmfoto zuschneiden (captureVisibleTab),
+    Bildmodell beschreibt, Textmodell plant
+[ ] Bildmodell (qwen3-vl:8b) in den Download: Setup-Parameter -VisionModel,
+    config.json "visionModel", Start-Knopf lädt es mit, Status zeigt es an;
+    Modelle nacheinander laden (16 GB VRAM)
+[ ] Tests: Plan-Test für alle drei Typen, Attrappen für Reading/Writing/Bild,
+    Testlauf ohne KI mit typgerechten Platzhaltern
+[ ] README, Versionen auf 0.6.0

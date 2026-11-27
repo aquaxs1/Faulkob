@@ -17,7 +17,7 @@
     <header class="bar">
       <span class="brand"><img src="icons/logo-96.png" alt="">Faul<em>kob</em></span>
       <span class="pill pill-accent">Lokal</span>
-      <span id="version" class="pill">v0.5.1</span>
+      <span id="version" class="pill">v0.5.2</span>
     </header>
 
     <!-- STATUS -->
@@ -92,6 +92,10 @@
           <span>Nach dem Ausfüllen automatisch abgeben</span>
         </label>
         <label class="switch">
+          <input id="opt-confirm" type="checkbox">
+          <span>Rückfrage nach der Abgabe bestätigen (z. B. Helbling)</span>
+        </label>
+        <label class="switch">
           <input id="opt-dry" type="checkbox">
           <span>Testlauf ohne KI: Platzhalter eintragen</span>
         </label>
@@ -114,6 +118,19 @@
         <input id="opt-rounds" type="number" min="1" max="50" step="1" value="5" inputmode="numeric">
       </label>
       <p id="auto-state" class="sub" hidden></p>
+    </section>
+
+    <!-- EXPORT -->
+    <section class="card" aria-label="Aufgabe exportieren">
+      <span class="eyebrow">Export</span>
+      <p class="sub">Speichert die offene Aufgabe als Datei: alle Frames, Felder, Knöpfe, Bilder und ein Bildschirmfoto.
+        Enthält den Seiteninhalt, also auch deinen Namen. Passwörter werden nicht gespeichert.</p>
+      <div class="btn-row">
+        <button id="export" class="btn grow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+          <span>Aufgabe exportieren</span>
+        </button>
+      </div>
     </section>
 
     <!-- EINGETRAGENE WERTE -->

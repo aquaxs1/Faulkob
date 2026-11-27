@@ -56,6 +56,7 @@
   input[type=text], textarea, select { width:92%; }
   .editable { min-height:2.4rem; border:1px solid #556; padding:4px; }
   button { margin-top:10px; margin-right:8px; }
+  #rueckfrage { position:fixed; inset:30% 10% auto; background:#223; border:1px solid #889; padding:12px; }
 </style></head><body>
   <h3 id="kopf">Englisch – Aufgabe 1</h3>
   <form id="uebung" onsubmit="return false">
@@ -76,14 +77,30 @@
   <button type="button" id="abgeben">Hausübung abgeben</button>
   <button type="button" id="weiter">Nächste Aufgabe</button>
   <button type="button" id="zurueck">Zurück</button>
-  <p>abgegeben: <b id="z1">0</b> · weiter: <b id="z2">0</b> · zurück: <b id="z3">0</b></p>
+  <p>abgegeben: <b id="z1">0</b> · weiter: <b id="z2">0</b> · zurück: <b id="z3">0</b> · Rückfragen: <b id="z4">0</b></p>
+  <!-- Wie bei Helbling: nach „Abgeben“ kommt eine Rückfrage, erst „Ja, abgeben“ gibt wirklich ab. -->
+  <div id="rueckfrage" class="modal" role="dialog" aria-modal="true" hidden>
+    <p>Willst du die Aufgabe wirklich abgeben?</p>
+    <button type="button" id="nein">Abbrechen</button>
+    <button type="button" id="ja">Ja, abgeben</button>
+  </div>
   <script src="../page-actions.js"><\/script>
   <script>
-    window.zaehler = { submit: 0, next: 0, back: 0 };
+    window.zaehler = { submit: 0, next: 0, back: 0, asked: 0, cancelled: 0 };
     let nr = 1;
     document.getElementById("abgeben").addEventListener("click", () => {
+      window.zaehler.asked += 1;
+      document.getElementById("z4").textContent = window.zaehler.asked;
+      document.getElementById("rueckfrage").hidden = false;
+    });
+    document.getElementById("ja").addEventListener("click", () => {
+      document.getElementById("rueckfrage").hidden = true;
       window.zaehler.submit += 1;
       document.getElementById("z1").textContent = window.zaehler.submit;
+    });
+    document.getElementById("nein").addEventListener("click", () => {
+      document.getElementById("rueckfrage").hidden = true;
+      window.zaehler.cancelled += 1;
     });
     document.getElementById("zurueck").addEventListener("click", () => {
       window.zaehler.back += 1;
@@ -110,14 +127,15 @@
     function installChromeStub() {
       const win = frame.contentWindow;
       const api = win.FaulkobPage;
-      const names = ["extract", "fill", "submit", "advance", "fingerprint"];
+      const names = ["extract", "fill", "submit", "advance", "fingerprint", "confirmSubmit", "armNativeDialogs", "snapshot"];
       // Das Popup übergibt Funktionsreferenzen; wir ordnen sie der Rahmen-Kopie zu.
       const mapping = new Map(names.map((name) => [window.FaulkobPage[name], api[name]]));
 
       window.chrome = {
         runtime: { getURL: (path) => `faulkob-stub://${path}` },
         tabs: {
-          query: async () => [{ id: 1, url: "https://ezone.test/uebung", title: "Attrappe" }],
+          query: async () => [{ id: 1, windowId: 1, url: "https://ezone.test/uebung", title: "Attrappe" }],
+          captureVisibleTab: async () => "data:image/jpeg;base64,AAAA",
         },
         scripting: {
           executeScript: async ({ func, args }) => {
@@ -225,17 +243,37 @@
       await waitFor("Ende der Automatik", () => $("auto-stop").hidden && /Fertig|Gestoppt|Abbruch/.test($("auto-state").textContent), 90000);
       write(`Laufzeile: ${$("auto-state").textContent}`);
 
-      check("Zwei Aufgaben abgegeben", zaehler.submit === 2, `${zaehler.submit} Abgabe(n)`);
+      check("Zwei Aufgaben abgegeben (Rückfrage bestätigt)", zaehler.submit === 2, `${zaehler.submit} Abgabe(n)`);
+      check("Genau zwei Rückfragen", zaehler.asked === 2, `${zaehler.asked} Rückfrage(n)`);
+      check("Rückfrage nie abgebrochen", zaehler.cancelled === 0, `${zaehler.cancelled} ×`);
       check("Einmal weitergeschaltet", zaehler.next === 1, `${zaehler.next} Klick(s)`);
       check("Nie zurück geklickt", zaehler.back === 0, `${zaehler.back} Klick(s)`);
       check("Meldung sagt fertig", /Fertig: 2 von 2/.test($("auto-state").textContent), $("auto-state").textContent);
 
       const planText = $("plan-body").textContent;
       check("Bericht nennt die Abgabe", planText.includes("abgegeben"), "");
+      check("Bericht nennt die Bestätigung", planText.includes("„Ja, abgeben“"), "");
       check("Bericht zählt Frames und Felder", /Gelesen: \d+ Frame/.test(planText), planText.slice(0, 80));
       const feld1 = frame.contentWindow.document.getElementById("f1").value;
       check("Zweite Aufgabe ist ausgefüllt", feld1.startsWith("Faulkob Testeingabe"), feld1 || "leer");
       check("Automatik wieder bereit", $("auto").disabled === false && $("auto-stop").hidden);
+
+      // ---------------------------------------------------------- Export
+      write("Exportiere die Aufgabe …");
+      $("export").click();
+      await waitFor("Export", () => Boolean(window.faulkobLastExport), 15000);
+      const data = window.faulkobLastExport;
+      check("Export erstellt", Boolean(data), "");
+      if (data) {
+        const html = data.frames?.[0]?.html || "";
+        check("Export enthält das DOM", html.includes("Hausübung abgeben"), `${html.length} Zeichen`);
+        check("Export enthält Feldwerte", /data-fk-value="Faulkob Testeingabe/.test(html), "");
+        check("Export kennt die Felder", data.summary.controls >= 6, String(data.summary.controls));
+        check("Export kennt den Abgabe-Knopf", data.probes.submit.some((p) => p.found), "");
+        check("Export mit Bildschirmfoto", Boolean(data.screenshot?.dataUrl), data.screenshot?.error || "");
+        check("Export bleibt ohne Klick", zaehler.asked === 2 && zaehler.next === 1, `${zaehler.asked}/${zaehler.next}`);
+      }
+      check("Bericht nennt die Datei", /Faulkob-Export\/ezone\.test_/.test($("plan-body").textContent), "");
 
       write(failures === 0 ? "ALLES GRÜN." : `${failures} Prüfung(en) fehlgeschlagen.`, failures === 0 ? "ok" : "bad");
     })().catch((error) => {

@@ -1,6 +1,6 @@
-﻿# Faulkob 0.5.1 - Windows-Setup
+﻿# Faulkob 0.5.2 - Windows-Setup
 #
-# Aufruf:  .\Setup-Faulkob.ps1                  (Standardmodell qwen3:14b, ca. 16 GB VRAM empfohlen)
+# Aufruf:  Setup-Faulkob.bat per Doppelklick, oder .\Setup-Faulkob.ps1 (Standardmodell qwen3:14b, ca. 16 GB VRAM empfohlen)
 #          .\Setup-Faulkob.ps1 -Model qwen3:8b   (für Grafikkarten mit weniger VRAM)
 #
 # Das Skript kann gefahrlos erneut ausgeführt werden (Update/Reparatur).
@@ -11,7 +11,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$Version = "0.5.1"
+$Version = "0.5.2"
 $Port = 8787
 $OllamaUrl = "http://127.0.0.1:11434"
 $InstallDir = Join-Path $env:LOCALAPPDATA "Faulkob"
