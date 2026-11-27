@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Faulkob Selbsttest – Eingabe und Abgabe</title>
+  <style>
+    body { background: #050806; color: #f2f5f2; font: 15px/1.5 system-ui, Segoe UI, sans-serif; margin: 0; padding: 24px; }
+    h1 { font-size: 1.2rem; margin: 0 0 0.2rem; }
+    p.sub { color: rgba(242,245,242,.62); margin: 0 0 1.4rem; }
+    .grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 20px; align-items: start; }
+    fieldset { border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 14px 16px; margin: 0 0 16px; }
+    legend { color: #cdbcff; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; }
+    label { display: block; margin: 10px 0 4px; font-size: .85rem; color: rgba(242,245,242,.78); }
+    input[type=text], textarea, select { width: 100%; box-sizing: border-box; background: rgba(255,255,255,.05);
+      color: #f2f5f2; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; padding: 7px 9px; font: inherit; }
+    .editable { min-height: 3.2rem; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16);
+      border-radius: 8px; padding: 7px 9px; }
+    button { font: inherit; color: #0e0822; background: #9a7bff; border: 0; border-radius: 999px;
+      padding: 9px 18px; cursor: pointer; }
+    button.ghost { background: transparent; color: #f2f5f2; border: 1px solid rgba(255,255,255,.2); }
+    #log { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, Consolas, monospace;
+      background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.12); border-radius: 12px;
+      padding: 14px; max-height: 70vh; overflow: auto; }
+    .ok { color: #4fe08a; } .bad { color: #ff6b6b; } .warn { color: #c9a227; }
+    #zaehler { color: #cdbcff; }
+  </style>
+</head>
+<body>
+  <h1>Faulkob Selbsttest</h1>
+  <p class="sub">Prüft Eingabe und Abgabe ohne KI, ohne lokalen Dienst und ohne echte Übungsseite.
+    Die Abgabe klickt nur den Knopf unten in dieser Datei.</p>
+
+  <div class="grid">
+    <div>
+      <form id="uebung" onsubmit="return false">
+        <fieldset>
+          <legend>Übung (Attrappe)</legend>
+          <label for="f1">1. Translate: „Der Hund schläft.“</label>
+          <input id="f1" name="satz1" type="text" placeholder="englischer Satz">
+
+          <label for="f2">2. Schreibe zwei Sätze über dein Wochenende.</label>
+          <textarea id="f2" name="text1" rows="3"></textarea>
+
+          <label for="f3">3. Wähle die richtige Zeitform.</label>
+          <select id="f3" name="zeitform">
+            <option value="">bitte wählen</option>
+            <option value="present">Present Simple</option>
+            <option value="past">Past Simple</option>
+          </select>
+
+          <label>4. Richtig oder falsch?</label>
+          <label><input type="radio" name="rf" value="richtig"> richtig</label>
+          <label><input type="radio" name="rf" value="falsch"> falsch</label>
+
+          <label><input type="checkbox" name="gelesen"> Ich habe die Aufgabe gelesen.</label>
+
+          <label for="f4">5. Freitext im contenteditable-Feld</label>
+          <div id="f4" class="editable" contenteditable="true" role="textbox"></div>
+
+          <label for="f5">Gesperrtes Feld (muss übersprungen werden)</label>
+          <input id="f5" name="gesperrt" type="text" value="unverändert" disabled>
+        </fieldset>
+        <div style="display:flex; gap:10px; flex-wrap:wrap">
+          <button type="button" id="abgeben">Hausübung abgeben</button>
+          <button type="button" class="ghost" id="weiter">Nächste Aufgabe</button>
+          <button type="button" class="ghost" id="zurueck">Zurück zur vorigen Aufgabe</button>
+          <button type="button" class="ghost" id="loeschen">Alles löschen</button>
+        </div>
+      </form>
+      <p>Abgabe geklickt: <b id="zaehler">0 ×</b> · Weiter geklickt: <b id="zaehler2">0 ×</b>
+        · Zurück geklickt: <b id="zaehler3">0 ×</b></p>
+      <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap">
+        <button type="button" id="run">Selbsttest starten</button>
+        <button type="button" class="ghost" id="reset">Zurücksetzen</button>
+      </div>
+    </div>
+    <div id="log">bereit.</div>
+  </div>
+
+  <script src="../page-actions.js"></script>
+  <script>
+    const log = document.getElementById("log");
+    let clicks = 0;
+    let failures = 0;
+
+    document.getElementById("abgeben").addEventListener("click", () => {
+      clicks += 1;
+      document.getElementById("zaehler").textContent = `${clicks} ×`;
+    });
+    let nextClicks = 0;
+    let backClicks = 0;
+    let aufgabe = 1;
+
+    document.getElementById("weiter").addEventListener("click", () => {
+      nextClicks += 1;
+      aufgabe += 1;
+      document.getElementById("zaehler2").textContent = `${nextClicks} ×`;
+      // Nächste Aufgabe: neuer Text, leere Felder – wie auf einer echten Seite.
+      document.querySelector("legend").textContent = `Übung (Attrappe) – Aufgabe ${aufgabe}`;
+      document.querySelector('label[for="f1"]').textContent = `${aufgabe}.1 Translate: „Die Katze schläft.“`;
+      for (const el of document.querySelectorAll("#uebung input[type=text]:not([disabled]), #uebung textarea")) el.value = "";
+      for (const el of document.querySelectorAll("#uebung input[type=checkbox], #uebung input[type=radio]")) el.checked = false;
+      document.getElementById("f3").selectedIndex = 0;
+      document.getElementById("f4").textContent = "";
+    });
+
+    document.getElementById("zurueck").addEventListener("click", () => {
+      backClicks += 1;
+      document.getElementById("zaehler3").textContent = `${backClicks} ×`;
+    });
+
+    document.getElementById("loeschen").addEventListener("click", () => {
+      for (const el of document.querySelectorAll("#uebung input[type=text], #uebung textarea")) el.value = "";
+      document.getElementById("f4").textContent = "";
+    });
+
+    function write(text, tone = "") {
+      const line = document.createElement("div");
+      if (tone) line.className = tone;
+      line.textContent = text;
+      log.append(line);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function check(name, condition, detail = "") {
+      if (!condition) failures += 1;
+      write(`${condition ? "OK  " : "FEHL"} ${name}${detail ? ` – ${detail}` : ""}`, condition ? "ok" : "bad");
+    }
+
+    // Dieselbe Platzhalter-Logik wie der Testlauf im Popup.
+    function dryRunPlan(page) {
+      const fills = [];
+      const groups = new Set();
+      let counter = 0;
+      for (const control of page.controls) {
+        if (control.disabled) continue;
+        const { tag, type } = control;
+        if (tag === "button" || type === "button") continue;
+        if (tag === "select") {
+          const option = (control.options || []).find((text, index) => index > 0 && text) || (control.options || [])[0];
+          if (option) fills.push({ ref: control.ref, value: option });
+        } else if (type === "radio") {
+          const group = control.group || control.ref;
+          if (groups.has(group)) continue;
+          groups.add(group);
+          fills.push({ ref: control.ref, value: "true" });
+        } else if (type === "checkbox") {
+          fills.push({ ref: control.ref, value: "true" });
+        } else if (tag === "input" || tag === "textarea" || type === "textbox") {
+          counter += 1;
+          fills.push({ ref: control.ref, value: `Faulkob Testeingabe ${counter}` });
+        }
+      }
+      return fills;
+    }
+
+    document.getElementById("reset").addEventListener("click", () => location.reload());
+
+    function runTest() {
+      log.replaceChildren();
+      failures = 0;
+      const before = clicks;
+
+      const page = window.FaulkobPage.extract();
+      write(`extract(): ${page.controls.length} Bedienelemente, refBase ${page.refBase}`);
+      check("Seitentext gelesen", page.text.includes("Translate"), `${page.text.length} Zeichen`);
+      check("Textfeld erkannt", page.controls.some((c) => c.ref && c.tag === "input" && c.type === "text"));
+      check("Auswahlfeld mit Optionen", page.controls.some((c) => c.tag === "select" && (c.options || []).length === 3));
+      check("Optionsfelder mit Gruppe", page.controls.filter((c) => c.type === "radio" && c.group === "rf").length === 2);
+      check("contenteditable erkannt", page.controls.some((c) => c.type === "textbox" || c.tag === "div"));
+      check("Gesperrtes Feld markiert", page.controls.some((c) => c.disabled === true));
+      check("Jede Referenz einmalig", new Set(page.controls.map((c) => c.ref)).size === page.controls.length);
+
+      const fills = dryRunPlan(page);
+      write(`Plan: ${fills.length} Felder`);
+      const report = window.FaulkobPage.fill(fills);
+      write(`fill(): ${report.applied.length} eingetragen, ${report.skipped.length} übersprungen, ${report.missing.length} nicht gefunden`);
+      for (const entry of report.applied) write(`    + ${entry.label}: ${entry.value}`);
+      for (const entry of report.skipped) write(`    · ${entry.label}: ${entry.reason}`, "warn");
+
+      check("Referenz nicht verloren", report.missing.length === 0, report.missing.join(", "));
+      check("Textfeld beschrieben", document.getElementById("f1").value.startsWith("Faulkob Testeingabe"));
+      check("Textarea beschrieben", document.getElementById("f2").value.startsWith("Faulkob Testeingabe"));
+      check("contenteditable beschrieben", document.getElementById("f4").innerText.trim().length > 0);
+      check("Auswahl gesetzt", document.getElementById("f3").value === "present", document.getElementById("f3").value);
+      check("Optionsfeld angekreuzt", document.querySelector("input[name=rf][value=richtig]").checked);
+      check("Kontrollkästchen angekreuzt", document.querySelector("input[name=gelesen]").checked);
+      check("Gesperrtes Feld unverändert", document.getElementById("f5").value === "unverändert");
+
+      const probe = window.FaulkobPage.submit({ probe: true });
+      write(`submit(probe): ${JSON.stringify(probe)}`);
+      check("Abgabe gefunden, aber nicht geklickt", probe.found === true && clicks === before, probe.label || probe.reason);
+
+      const clicked = window.FaulkobPage.submit({ probe: false });
+      write(`submit(klick): ${JSON.stringify(clicked)}`);
+      check("Abgabe geklickt", clicked.clicked === true && clicks === before + 1, `${clicks - before} Klick(s)`);
+      check("Löschen-Knopf nicht geklickt", /abgeben/i.test(clicked.label || ""), clicked.label || "");
+
+      // --- Punkt 3: nächste Aufgabe starten -------------------------------
+      const fp1 = window.FaulkobPage.fingerprint();
+      write(`fingerprint(): ${fp1.length} Zeichen, ${fp1.fields} Felder, Hash ${fp1.hash}`);
+      check("Fingerabdruck stabil", window.FaulkobPage.fingerprint().hash === fp1.hash);
+
+      const weiterProbe = window.FaulkobPage.advance({ probe: true });
+      write(`advance(probe): ${JSON.stringify(weiterProbe)}`);
+      check("Weiter gefunden, nicht geklickt", weiterProbe.found === true && nextClicks === 0, weiterProbe.label || weiterProbe.reason);
+      check("Rang 0 für „Nächste Aufgabe“", weiterProbe.rank === 0, String(weiterProbe.rank));
+
+      const weiter = window.FaulkobPage.advance({ probe: false });
+      write(`advance(klick): ${JSON.stringify(weiter)}`);
+      check("Weiter geklickt", weiter.clicked === true && nextClicks === 1, `${nextClicks} Klick(s)`);
+      check("Nicht zurück geklickt", backClicks === 0, `${backClicks} Klick(s)`);
+      check("Nicht noch einmal abgegeben", clicks === before + 1, `${clicks - before} Abgabe(n)`);
+
+      const fp2 = window.FaulkobPage.fingerprint();
+      check("Fingerabdruck erkennt neue Aufgabe", fp2.hash !== fp1.hash, `${fp1.hash} → ${fp2.hash}`);
+      check("Felder sind wieder leer", document.getElementById("f1").value === "", document.getElementById("f1").value);
+
+      // Zweiter Durchgang wie in der Automatik: wieder ausfüllen und abgeben.
+      const page2 = window.FaulkobPage.extract();
+      const report2 = window.FaulkobPage.fill(dryRunPlan(page2));
+      check("Zweite Aufgabe ausgefüllt", report2.applied.length === 6, `${report2.applied.length} Felder`);
+      const submit2 = window.FaulkobPage.submit({ probe: false });
+      check("Zweite Aufgabe abgegeben", submit2.clicked === true && clicks === before + 2, `${clicks - before} Abgabe(n)`);
+
+      // --- Automatik: drei Runden hintereinander, wie das Popup sie fährt ---
+      const submitsBefore = clicks;
+      const nextBefore = nextClicks;
+      const seen = new Set();
+      let fp = window.FaulkobPage.fingerprint();
+      let rounds = 0;
+      let abbruch = "";
+      seen.add(`${fp.hash}|${fp.shape}`);
+
+      for (let round = 1; round <= 3; round++) {
+        const seite = window.FaulkobPage.extract();
+        const eintrag = window.FaulkobPage.fill(dryRunPlan(seite));
+        if (!eintrag.applied.length) {
+          abbruch = `Runde ${round}: nichts eingetragen`;
+          break;
+        }
+        const abgabe = window.FaulkobPage.submit({ probe: false });
+        if (!abgabe.clicked) {
+          abbruch = `Runde ${round}: ${abgabe.reason}`;
+          break;
+        }
+        const weiterKlick = window.FaulkobPage.advance({ probe: false });
+        if (!weiterKlick.clicked) {
+          abbruch = `Runde ${round}: ${weiterKlick.reason}`;
+          break;
+        }
+        const jetzt = window.FaulkobPage.fingerprint();
+        const key = `${jetzt.hash}|${jetzt.shape}`;
+        if (seen.has(key)) {
+          abbruch = `Runde ${round}: Aufgabe hat sich nicht geändert`;
+          break;
+        }
+        seen.add(key);
+        fp = jetzt;
+        rounds += 1;
+        write(`Runde ${round}: ${eintrag.applied.length} Felder, „${abgabe.label}“, „${weiterKlick.label}“`);
+      }
+
+      check("Drei Runden gefahren", rounds === 3, abbruch || String(rounds));
+      check("Drei Abgaben geklickt", clicks - submitsBefore === 3, String(clicks - submitsBefore));
+      check("Drei mal weitergeschaltet", nextClicks - nextBefore === 3, String(nextClicks - nextBefore));
+      check("Nie zurück geklickt", backClicks === 0, String(backClicks));
+      check("Neue Aufgabe mit leeren Feldern", document.getElementById("f1").value === "");
+
+      write(failures === 0 ? "ALLES GRÜN." : `${failures} Prüfung(en) fehlgeschlagen.`, failures === 0 ? "ok" : "bad");
+    }
+
+    document.getElementById("run").addEventListener("click", runTest);
+    // Für den automatischen Lauf: selbsttest.html?auto=1
+    if (/(\?|&)auto=1/.test(location.search)) runTest();
+  </script>
+</body>
+</html>

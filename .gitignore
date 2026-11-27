@@ -1,0 +1,9 @@
+# Vom Setup erzeugt, enthaelt das Zugriffstoken des lokalen Dienstes
+config.json
+
+# Laufzeitdateien des lokalen Dienstes
+server.log
+server.log.old
+
+node_modules/
+*.zip

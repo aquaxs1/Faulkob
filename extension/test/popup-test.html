@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Faulkob Prüfstand – Popup im Testmodus</title>
+  <style>
+    body { background: #050806; color: #f2f5f2; font: 15px/1.5 system-ui, Segoe UI, sans-serif; margin: 0; padding: 20px; }
+    h1 { font-size: 1.15rem; margin: 0 0 0.2rem; }
+    p.sub { color: rgba(242,245,242,.62); margin: 0 0 1rem; }
+    .grid { display: grid; grid-template-columns: 360px minmax(0,1fr) minmax(0,1fr); gap: 18px; align-items: start; }
+    .box { border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px; }
+    .box > h2 { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #cdbcff; margin: 0 0 10px; }
+    #popup-host { max-height: 78vh; overflow: auto; }
+    iframe { width: 100%; height: 58vh; border: 0; border-radius: 10px; background: #0b0f0c; }
+    #log { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, Consolas, monospace; max-height: 78vh; overflow: auto; }
+    .ok { color: #4fe08a; } .bad { color: #ff6b6b; } .warn { color: #c9a227; }
+  </style>
+</head>
+<body>
+  <h1>Faulkob Prüfstand</h1>
+  <p class="sub">Lädt das echte Popup ohne lokalen Dienst und ohne KI-Modell, hängt es an eine Übungs-Attrappe
+    im Rahmen und fährt die Automatik über zwei Aufgaben. Dauert rund 25 Sekunden.</p>
+
+  <div class="grid">
+    <div class="box"><h2>Popup</h2><div id="popup-host">lade …</div></div>
+    <div class="box"><h2>Übung im Rahmen</h2><iframe id="frame" title="Attrappe"></iframe></div>
+    <div class="box"><h2>Protokoll</h2><div id="log">bereit.</div></div>
+  </div>
+
+  <!-- Dieselbe Datei, die die Erweiterung in die Seite injiziert. Hier nur, damit
+       der Prüfstand die Funktionen am Identitätsvergleich erkennt. -->
+  <script src="../page-actions.js"></script>
+  <script>
+    const log = document.getElementById("log");
+    let failures = 0;
+
+    function write(text, tone = "") {
+      const line = document.createElement("div");
+      if (tone) line.className = tone;
+      line.textContent = text;
+      log.append(line);
+      log.scrollTop = log.scrollHeight;
+    }
+    function check(name, condition, detail = "") {
+      if (!condition) failures += 1;
+      write(`${condition ? "OK  " : "FEHL"} ${name}${detail ? ` – ${detail}` : ""}`, condition ? "ok" : "bad");
+    }
+    // Name bewusst nicht "sleep": popup.js deklariert denselben Namen global.
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    // ---------------------------------------------------------------- Attrappe
+    const UEBUNG = `<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><style>
+  body { background:#0b0f0c; color:#eef; font:14px system-ui; padding:14px; }
+  label { display:block; margin:8px 0 3px; }
+  input[type=text], textarea, select { width:92%; }
+  .editable { min-height:2.4rem; border:1px solid #556; padding:4px; }
+  button { margin-top:10px; margin-right:8px; }
+</style></head><body>
+  <h3 id="kopf">Englisch – Aufgabe 1</h3>
+  <form id="uebung" onsubmit="return false">
+    <fieldset>
+      <legend>Aufgabe 1</legend>
+      <label for="f1" id="l1">1. Translate: „Der Hund schläft."</label>
+      <input id="f1" name="satz1" type="text">
+      <label for="f2">2. Schreibe zwei Sätze.</label>
+      <textarea id="f2" name="text1" rows="2"></textarea>
+      <label for="f3">3. Zeitform</label>
+      <select id="f3" name="zeitform"><option value="">bitte wählen</option><option value="present">Present Simple</option><option value="past">Past Simple</option></select>
+      <label><input type="radio" name="rf" value="richtig"> richtig</label>
+      <label><input type="radio" name="rf" value="falsch"> falsch</label>
+      <label for="f4">4. Freitext</label>
+      <div id="f4" class="editable" contenteditable="true" role="textbox"></div>
+    </fieldset>
+  </form>
+  <button type="button" id="abgeben">Hausübung abgeben</button>
+  <button type="button" id="weiter">Nächste Aufgabe</button>
+  <button type="button" id="zurueck">Zurück</button>
+  <p>abgegeben: <b id="z1">0</b> · weiter: <b id="z2">0</b> · zurück: <b id="z3">0</b></p>
+  <script src="../page-actions.js"><\/script>
+  <script>
+    window.zaehler = { submit: 0, next: 0, back: 0 };
+    let nr = 1;
+    document.getElementById("abgeben").addEventListener("click", () => {
+      window.zaehler.submit += 1;
+      document.getElementById("z1").textContent = window.zaehler.submit;
+    });
+    document.getElementById("zurueck").addEventListener("click", () => {
+      window.zaehler.back += 1;
+      document.getElementById("z3").textContent = window.zaehler.back;
+    });
+    document.getElementById("weiter").addEventListener("click", () => {
+      window.zaehler.next += 1;
+      nr += 1;
+      document.getElementById("z2").textContent = window.zaehler.next;
+      document.getElementById("kopf").textContent = "Englisch – Aufgabe " + nr;
+      document.querySelector("legend").textContent = "Aufgabe " + nr;
+      document.getElementById('l1').textContent = nr + '.1 Translate: „Die Katze schläft.“';
+      for (const el of document.querySelectorAll("#uebung input[type=text], #uebung textarea")) el.value = "";
+      for (const el of document.querySelectorAll("#uebung input[type=radio]")) el.checked = false;
+      document.getElementById("f3").selectedIndex = 0;
+      document.getElementById("f4").textContent = "";
+    });
+  <\/script>
+</body></html>`;
+
+    const frame = document.getElementById("frame");
+
+    // --------------------------------------------------- chrome.* nachbilden
+    function installChromeStub() {
+      const win = frame.contentWindow;
+      const api = win.FaulkobPage;
+      const names = ["extract", "fill", "submit", "advance", "fingerprint"];
+      // Das Popup übergibt Funktionsreferenzen; wir ordnen sie der Rahmen-Kopie zu.
+      const mapping = new Map(names.map((name) => [window.FaulkobPage[name], api[name]]));
+
+      window.chrome = {
+        runtime: { getURL: (path) => `faulkob-stub://${path}` },
+        tabs: {
+          query: async () => [{ id: 1, url: "https://ezone.test/uebung", title: "Attrappe" }],
+        },
+        scripting: {
+          executeScript: async ({ func, args }) => {
+            const real = mapping.get(func);
+            if (!real) throw new Error("Unbekannte Funktion im Prüfstand.");
+            return [{ frameId: 0, result: real(...(args || [])) }];
+          },
+        },
+      };
+      // config.json gibt es nicht: das Popup muss in den Testmodus gehen.
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const url = String(input);
+        if (url.startsWith("faulkob-stub://") || url.includes("127.0.0.1")) {
+          throw new Error(`Prüfstand: ${url} ist nicht erreichbar.`);
+        }
+        return originalFetch(input, init);
+      };
+    }
+
+    // ------------------------------------------------------- Popup aufbauen
+    async function loadPopupMarkup() {
+      let markup;
+      try {
+        const response = await fetch("../popup.html");
+        markup = await response.text();
+      } catch (error) {
+        throw new Error(
+          "popup.html ließ sich nicht lesen. Diese Datei als Erweiterungsseite öffnen: " +
+            "chrome://extensions, ID von Faulkob kopieren, dann " +
+            "chrome-extension://<ID>/test/popup-test.html aufrufen.",
+        );
+      }
+      const doc = new DOMParser().parseFromString(markup, "text/html");
+      const host = document.getElementById("popup-host");
+      host.replaceChildren();
+      for (const node of [...doc.body.children]) {
+        if (node.tagName === "SCRIPT") continue;
+        host.append(document.importNode(node, true));
+      }
+      // Die Hintergrund-Effekte stören im Prüfstand.
+      for (const el of host.querySelectorAll(".aqx-sky, .aqx-aura")) el.remove();
+      if (!document.querySelector('link[href="../popup.css"]')) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "../popup.css";
+        document.head.append(link);
+      }
+    }
+
+    function loadPopupScript() {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "../popup.js";
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("popup.js ließ sich nicht laden."));
+        document.body.append(script);
+      });
+    }
+
+    async function waitFor(name, condition, timeoutMs) {
+      const started = Date.now();
+      while (Date.now() - started < timeoutMs) {
+        if (condition()) return true;
+        await pause(200);
+      }
+      write(`Zeitüberschreitung beim Warten auf: ${name}`, "warn");
+      return false;
+    }
+
+    // ------------------------------------------------------------- Prüflauf
+    (async () => {
+      log.replaceChildren();
+      write("Baue Attrappe im Rahmen …");
+      await new Promise((resolve) => {
+        frame.addEventListener("load", resolve, { once: true });
+        frame.srcdoc = UEBUNG;
+      });
+      await waitFor("page-actions.js im Rahmen", () => Boolean(frame.contentWindow.FaulkobPage), 5000);
+      check("Attrappe geladen", Boolean(frame.contentWindow.FaulkobPage));
+      if (!frame.contentWindow.FaulkobPage) {
+        write("Ohne page-actions.js im Rahmen geht es nicht weiter.", "bad");
+        return;
+      }
+
+      installChromeStub();
+      await loadPopupMarkup();
+      write("Lade popup.js …");
+      await loadPopupScript();
+
+      const $ = (id) => document.getElementById(id);
+      await waitFor("Testmodus", () => $("state").textContent.includes("Testmodus"), 5000);
+      check("Popup startet ohne Dienst", $("state").textContent.includes("Testmodus"), $("state").textContent);
+      check("Testlauf ohne KI erzwungen", $("opt-dry").checked && $("opt-dry").disabled);
+      check("Analyse gesperrt", $("analyze").disabled === true);
+      check("Ausfüllen freigegeben", $("solve").disabled === false);
+      check("Automatik freigegeben", $("auto").disabled === false);
+
+      const zaehler = frame.contentWindow.zaehler;
+      $("opt-rounds").value = "2";
+      $("opt-rounds").dispatchEvent(new Event("change"));
+      write("Starte Automatik über 2 Aufgaben …");
+      $("auto").click();
+
+      await waitFor("Ende der Automatik", () => $("auto-stop").hidden && /Fertig|Gestoppt|Abbruch/.test($("auto-state").textContent), 90000);
+      write(`Laufzeile: ${$("auto-state").textContent}`);
+
+      check("Zwei Aufgaben abgegeben", zaehler.submit === 2, `${zaehler.submit} Abgabe(n)`);
+      check("Einmal weitergeschaltet", zaehler.next === 1, `${zaehler.next} Klick(s)`);
+      check("Nie zurück geklickt", zaehler.back === 0, `${zaehler.back} Klick(s)`);
+      check("Meldung sagt fertig", /Fertig: 2 von 2/.test($("auto-state").textContent), $("auto-state").textContent);
+
+      const planText = $("plan-body").textContent;
+      check("Bericht nennt die Abgabe", planText.includes("abgegeben"), "");
+      check("Bericht zählt Frames und Felder", /Gelesen: \d+ Frame/.test(planText), planText.slice(0, 80));
+      const feld1 = frame.contentWindow.document.getElementById("f1").value;
+      check("Zweite Aufgabe ist ausgefüllt", feld1.startsWith("Faulkob Testeingabe"), feld1 || "leer");
+      check("Automatik wieder bereit", $("auto").disabled === false && $("auto-stop").hidden);
+
+      write(failures === 0 ? "ALLES GRÜN." : `${failures} Prüfung(en) fehlgeschlagen.`, failures === 0 ? "ok" : "bad");
+    })().catch((error) => {
+      write(`FEHLER: ${error.message}`, "bad");
+      write("1 Prüfung(en) fehlgeschlagen.", "bad");
+    });
+  </script>
+</body>
+</html>

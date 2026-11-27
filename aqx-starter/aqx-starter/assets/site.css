@@ -1,0 +1,19 @@
+/*
+ * DEINE Farbe. Das ist die einzige Datei, die du pro Projekt ändern musst.
+ * Alles andere (schwarzer Himmel, Glas, Buttons, Schriften) steckt in assets/aqx/aqx.css.
+ *
+ *   --ac      Akzentfarbe: Buttons, Hervorhebungen, Leuchten
+ *   --ac-hi   hellere Variante: Kursiv-Text in Überschriften, Hover
+ *   --ac-ink  sehr dunkle Variante: Schrift AUF dem Akzent-Button
+ *
+ * Beispiele aus deinen Seiten:
+ *   CipherBox   #4f8dff / #9cc0ff / #030a1c   (blau)
+ *   Guardiantus #ff3b4e / #ffb3bb / #1a0306   (rot)
+ *   Sakura      #ff8fb8 / #ffd1e1 / #24060f   (pink)
+ *   Larpcord    #d4af37 / #f3d77a / #1a1405   (gold)
+ */
+:root {
+  --ac: #3ee0c0;
+  --ac-hi: #a6f5e4;
+  --ac-ink: #021a15;
+}

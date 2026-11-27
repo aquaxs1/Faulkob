@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<!--
+  AQX Starter — der Look deiner Projektseiten zum Weiterbauen.
+
+  Diese Seite zeigt jeden Baustein einmal. Kopier den Ordner, lösch was du
+  nicht brauchst, tausch die Texte aus. Jeder Block hat einen Kommentar.
+
+  Ordner:
+    index.html          diese Seite
+    assets/site.css     DEINE Akzentfarbe (die einzige Stelle für Farben)
+    assets/scene.js     die 3D-Szene oben (optional)
+    assets/aqx/         der gemeinsame Kit — nicht bearbeiten, nur mitkopieren
+
+  Lokal ansehen: im Ordner  python -m http.server  und http://localhost:8000
+  öffnen (Doppelklick auf die Datei reicht nicht, weil Module einen Server brauchen).
+-->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AQX Starter</title>
+  <meta name="description" content="Vorlage im AquAxs-Stil: schwarzer Himmel, Glas-Karten, 3D-Szene, interaktive Buttons.">
+  <meta name="theme-color" content="#050806">
+  <meta name="color-scheme" content="dark">
+  <link rel="preload" href="assets/aqx/fonts/bodoni-moda-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/aqx/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/aqx/aqx.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/aqx/boot.js"></script>
+  <script type="module" src="assets/aqx/aqx.js"></script>
+</head>
+<body>
+  <!-- Pflicht-Hintergrund: Sterne (.aqx-sky), Farbschein (.aqx-aura), Scroll-Balken oben (.aqx-progress) -->
+  <a class="skip" href="#main">Zum Inhalt springen</a>
+  <canvas class="aqx-sky" aria-hidden="true"></canvas>
+  <div class="aqx-aura" aria-hidden="true"></div>
+  <div class="aqx-progress" aria-hidden="true"></div>
+
+  <!-- NAVIGATION: wird beim Scrollen kompakt, auf dem Handy ein Menü-Button -->
+  <header class="nav" data-stuck="false" data-open="false">
+    <div class="nav-inner">
+      <a class="brand" href="./"><span>Mein Projekt</span></a>
+      <button class="nav-toggle" type="button" aria-label="Menü" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="#karten">Karten</a></li>
+        <li><a href="#tabs">Tabs</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a class="btn btn-primary btn-sm" href="#start">Loslegen</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="main">
+    <!--
+      HERO mit 3D-Szene. data-scene zeigt auf deine Szene-Datei.
+      Ohne 3D: das ganze <div class="stage">…</div> löschen.
+      <em> in Überschriften = kursive Bodoni in der Akzentfarbe.
+      data-typed = Zeile, die sich selbst tippt (JSON-Liste).
+    -->
+    <section class="hero">
+      <div class="stage" data-scene="assets/scene.js" data-mode="hero" aria-hidden="true"><canvas></canvas></div>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <span class="eyebrow">Eyebrow · kleine Zeile über der Überschrift</span>
+          <h1>Große Überschrift, <em>kursiver Akzent.</em></h1>
+          <p class="lead">Ein Satz, der sagt, was das Ding macht. Die Lead-Zeile ist etwas größer und heller als normaler Text.</p>
+          <p class="typed" data-typed='["schwarzer Himmel", "Liquid-Glas-Karten", "3D und Interaktion"]'>schwarzer Himmel</p>
+          <!-- BUTTONS: btn-primary = Akzent (zieht sich zur Maus hin), btn = Glas. Größen: btn-sm, btn-lg -->
+          <div class="btn-row">
+            <a class="btn btn-primary btn-lg" href="#start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Hauptbutton</a>
+            <a class="btn btn-lg" href="#karten">Glas-Button</a>
+          </div>
+          <p class="hero-note">Kleine Notiz unter den Buttons</p>
+        </div>
+      </div>
+      <span class="hero-hint">Klick auf den Kristall</span>
+    </section>
+
+    <!-- ZAHLEN: data-count zählt hoch, sobald sichtbar. data-suffix hängt etwas an -->
+    <section class="sec">
+      <div class="wrap">
+        <div class="stats reveal">
+          <div class="stat"><b data-count="497">497</b><span>Downloads</span></div>
+          <div class="stat"><b data-count="12">12</b><span>Websites</span></div>
+          <div class="stat"><b data-count="100" data-suffix=" %">100 %</b><span>selbst gehostet</span></div>
+          <div class="stat"><b>0</b><span>Tracker</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!--
+      GLAS-KARTEN: neigen sich zur Maus, der Lichtfleck folgt ihr.
+      data-cols="2|3|4" = Spalten auf großen Bildschirmen, am Handy immer eine.
+      .reveal = blendet beim ersten Sichtbarwerden ein (geht an jedes Element).
+    -->
+    <section class="sec" id="karten">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Abschnitt</span>
+          <h2>Glas-Karten, <em>die mitgehen</em></h2>
+          <p class="lead">Ein Abschnittskopf: Eyebrow, Überschrift, ein Satz darunter.</p>
+        </div>
+        <div class="cards" data-cols="3">
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.4 3 7.7 7 9 4-1.3 7-4.6 7-9V6z"/></svg></span>
+            <h3>Karte mit Icon</h3>
+            <p>Icons sind einfache SVGs mit <code>stroke="currentColor"</code>, dann nehmen sie die Akzentfarbe an.</p>
+          </article>
+          <article class="card reveal">
+            <span class="pill pill-accent">Neu</span>
+            <h3>Karte mit Pill</h3>
+            <p>Pills sind kleine Etiketten: <span class="pill">grau</span> oder <span class="pill pill-accent">Akzent</span>.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Karte mit Liste</h3>
+            <ul class="points">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg><span>Punkt mit eigenem Icon</span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg><span>noch ein Punkt</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPLIT: links Text, rechts nummerierte Schritte (oder ein Panel). Am Handy untereinander -->
+    <section class="sec">
+      <div class="wrap">
+        <div class="split">
+          <div class="stack reveal">
+            <span class="eyebrow">So geht's</span>
+            <h2>Drei Schritte, <em>fertig</em></h2>
+            <p class="lead">Links erklärst du, rechts stehen die Schritte mit großen Nummern.</p>
+            <a class="btn" href="#tabs">Weiter<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+          <ol class="steps">
+            <li class="reveal"><h3>Ordner kopieren</h3><p>Den ganzen <code>aqx-starter</code>-Ordner.</p></li>
+            <li class="reveal"><h3>Farbe setzen</h3><p>In <code>assets/site.css</code> drei Werte ändern.</p></li>
+            <li class="reveal"><h3>Inhalt tauschen</h3><p>Blöcke behalten, die du brauchst, Rest löschen.</p></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL: ein Fenster mit Titelleiste, z. B. für einen nachgebauten Screenshot oder ein Terminal -->
+    <section class="sec">
+      <div class="wrap">
+        <div class="split">
+          <div class="panel reveal" aria-hidden="true">
+            <div class="panel-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+            <div class="panel-body term"><span class="dim">$</span> npm run build
+✓ fertig in 1,2 s</div>
+          </div>
+          <div class="stack reveal">
+            <h2>Panel &amp; <em>Code</em></h2>
+            <p>Code-Blöcke bekommen automatisch einen Kopieren-Button. <code>data-label</code> setzt die kleine Beschriftung.</p>
+            <pre data-label="bash"><code>python -m http.server 8000</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABS: Tastatur (Pfeile) und Wischen am Handy gehen von selbst. id/aria-controls müssen paarweise passen -->
+    <section class="sec" id="tabs">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <h2>Tabs mit <em>einem Panel</em></h2>
+        </div>
+        <div class="tabs reveal" data-cols="1">
+          <div class="tabs-list" role="tablist" aria-label="Beispiel">
+            <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true"><b>1</b>Erster</button>
+            <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false"><b>2</b>Zweiter</button>
+            <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false"><b>3</b>Dritter</button>
+          </div>
+          <div class="tabs-panel" role="tabpanel" id="p1" aria-labelledby="t1"><div class="stack"><h3>Erster Tab</h3><p>Inhalt des ersten Tabs.</p></div></div>
+          <div class="tabs-panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden><div class="stack"><h3>Zweiter Tab</h3><p>Inhalt des zweiten Tabs.</p></div></div>
+          <div class="tabs-panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden><div class="stack"><h3>Dritter Tab</h3><p>Inhalt des dritten Tabs.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HINWEISE: .note (neutral), .note.warn (gelb), .note.bad (rot) -->
+    <section class="sec">
+      <div class="wrap">
+        <div class="note reveal"><p><strong>Tipp</strong> Ein neutraler Hinweis.</p></div>
+        <div class="note warn reveal"><p><strong>Achtung</strong> Eine Warnung.</p></div>
+        <div class="note bad reveal"><p><strong>Gefahr</strong> Etwas, das schiefgehen kann.</p></div>
+      </div>
+    </section>
+
+    <!-- FAQ: aufklappbar, ohne JavaScript -->
+    <section class="sec" id="faq">
+      <div class="wrap">
+        <div class="sec-head reveal"><h2>Fragen &amp; <em>Antworten</em></h2></div>
+        <div class="faq">
+          <details class="reveal"><summary>Brauche ich ein Framework?</summary><p>Nein. Reines HTML, CSS und JavaScript, kein Build-Schritt. Läuft auf Vercel, GitHub Pages oder jedem anderen Static-Host.</p></details>
+          <details class="reveal"><summary>Lädt die Seite etwas von fremden Servern?</summary><p>Nein. Schriften und three.js liegen in <code>assets/aqx/</code>.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA: großer Abschluss-Kasten -->
+    <section class="sec" id="start">
+      <div class="wrap">
+        <div class="cta reveal">
+          <h2>Bau was <em>Neues</em></h2>
+          <p class="lead">Ein letzter Satz und die zwei wichtigsten Buttons.</p>
+          <div class="btn-row">
+            <a class="btn btn-primary btn-lg" href="#main">Hauptaktion</a>
+            <a class="btn btn-lg" href="#karten">Zweite Aktion</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER: Marke + Spalten + Rechtliches -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-about">
+          <a class="brand" href="./"><span>Mein Projekt</span></a>
+          <p>Ein Satz über das Projekt.</p>
+        </div>
+        <nav class="footer-col" aria-label="Seiten">
+          <h2>Seiten</h2>
+          <ul><li><a href="#karten">Karten</a></li><li><a href="#faq">FAQ</a></li></ul>
+        </nav>
+        <nav class="footer-col" aria-label="Rechtliches">
+          <h2>Rechtliches</h2>
+          <ul><li><a href="#">Impressum</a></li><li><a href="#">Datenschutz</a></li></ul>
+        </nav>
+      </div>
+      <div class="footer-legal"><p>© 2026 AquAxs.</p></div>
+    </div>
+  </footer>
+</body>
+</html>

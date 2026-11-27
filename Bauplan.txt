@@ -1,0 +1,5 @@
+(vielleicht: test-Version ohne Ki bauen nur zu schauen ob es funktioniert)
+1. automatische Eingabe fixen
+2. automatisch abgeben
+3. automatisch neue aufgabe starten
+4. alles Testen
