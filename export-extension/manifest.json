@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Faulkob Export",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Speichert eine offene Übungsaufgabe als Datei (Frames, Felder, Knöpfe, Bilder, Bildschirmfoto). Ohne Setup, ohne KI-Modell, klickt nichts.",
   "permissions": [
     "activeTab",

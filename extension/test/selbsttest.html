@@ -146,7 +146,7 @@
           fills.push({ ref: control.ref, value: "true" });
         } else if (type === "checkbox") {
           fills.push({ ref: control.ref, value: "true" });
-        } else if (tag === "input" || tag === "textarea" || type === "textbox") {
+        } else if (tag === "input" || tag === "textarea" || type === "textbox" || control.editable) {
           counter += 1;
           fills.push({ ref: control.ref, value: `Faulkob Testeingabe ${counter}` });
         }

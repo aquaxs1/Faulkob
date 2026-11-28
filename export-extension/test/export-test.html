@@ -82,7 +82,7 @@
       const requested = [];
       let granted = [];
       window.chrome = {
-        runtime: { getManifest: () => ({ name: "Faulkob Export", version: "1.0.0" }) },
+        runtime: { getManifest: () => ({ name: "Faulkob Export", version: "1.0.1" }) },
         tabs: {
           query: async () => [{ id: 1, windowId: 1, url: "https://ezone.test/aufgabe", title: "Attrappe" }],
           captureVisibleTab: async () => "data:image/jpeg;base64,AAAA",
@@ -143,7 +143,7 @@
         check("Rückfrage erkannt", data.probes.confirm.some((p) => p.found && /ja, abgeben/i.test(p.label)), "");
         check("Fremder Frame gemeldet", data.unreadFrames.some((f) => f.src.startsWith("https://helbling.invalid/")), JSON.stringify(data.unreadFrames));
         check("Bildschirmfoto", Boolean(data.screenshot.dataUrl));
-        check("Exporter benannt", data.exporter === "Faulkob Export 1.0.0", data.exporter);
+        check("Exporter benannt", data.exporter === "Faulkob Export 1.0.1", data.exporter);
       }
       check("Freigabe angeboten", !$("access").hidden && $("origins").textContent.includes("https://helbling.invalid"), $("origins").textContent);
 

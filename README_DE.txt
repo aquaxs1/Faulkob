@@ -1,4 +1,4 @@
-FAULKOB 0.5.3 – WINDOWS CONTROL PANEL
+FAULKOB 0.5.4 – WINDOWS CONTROL PANEL
 =====================================
 
 WAS FAULKOB IST
@@ -9,6 +9,19 @@ WAS FAULKOB IST
 - Chrome-Popup als Control Panel mit Status, Start, Stopp, Aufgabenanalyse,
   automatischer Eingabe, automatischer Abgabe und Automatik über mehrere Aufgaben.
 - Keine kostenpflichtige KI-API, alles läuft auf deinem PC.
+
+NEU IN 0.5.4
+- An Helbling e-zone angepasst (Details in HELBLING.txt):
+  - Das Modell bekommt die Übung als Text, in dem jedes Feld an seiner Stelle
+    steht, z. B. "It was a [[ref: scam | fake]] ." oder "Prof [[ref]]". Bisher
+    sah es nur eine Liste von Feldern ohne Bezug zum Satz.
+  - Helblings Lücken (bearbeitbare Textstellen ohne Rolle) werden auch im
+    Testlauf ohne KI ausgefüllt.
+  - Der Prompt verlangt das Antwortformat der Aufgabe, z. B. nur den Buchstaben.
+  - "Schließen" wird nie als Weiter-Knopf geklickt.
+- Neuer Prüfstand extension/test/helbling-test.html: Nachbau einer Helbling-
+  Übung mit Auswahlfeldern, Lücken und Abgabe-Knopf.
+- Faulkob Export 1.0.1 exportiert zusätzlich diesen Aufgabentext.
 
 NEU IN 0.5.3
 - Eigene Erweiterung "Faulkob Export" im Ordner export-extension: nur der
@@ -145,6 +158,9 @@ SELBSTTESTS (ohne KI)
   Abgabe-Knopf, einen Weiter-Knopf und einen Zurück-Knopf; geprüft werden auch
   drei Automatik-Runden hintereinander. Das Protokoll rechts muss mit
   "ALLES GRÜN." enden.
+- Helbling-Attrappe prüfen: in Chrome
+  %LOCALAPPDATA%\Faulkob\extension\test\helbling-test.html öffnen. Der Test
+  läuft sofort; das Protokoll rechts muss mit "ALLES GRÜN." enden.
 - Popup im Testmodus prüfen: die Erweiterung laden, in chrome://extensions die ID
   von Faulkob kopieren und chrome-extension://<ID>/test/popup-test.html öffnen.
   Der Prüfstand fährt das echte Popup über zwei Aufgaben einer Attrappe; das

@@ -85,11 +85,18 @@
       return el.getAttribute("placeholder") || el.getAttribute("title") || el.getAttribute("name") || "";
     };
 
-    // Kurzer Textausschnitt vor dem Feld: bei Lückentexten steht dort die Aufgabe.
+    // Kurzer Textausschnitt um das Feld: bei Lückentexten steht dort die Aufgabe.
+    // Ist der Block sehr kurz (z. B. nur „Prof“ in einem Dialog), kommt der
+    // vorige Block dazu, damit die Frage davor mitgelesen wird.
     const contextOf = (el) => {
       const block = el.closest("li, td, p, div, section, fieldset") || el.parentElement;
       if (!block) return "";
-      const text = block.innerText || "";
+      let text = clean((block.innerText || "").replace(/\uFEFF/g, ""), 300);
+      if (text.length < 60) {
+        const previous = block.previousElementSibling;
+        const before = previous ? clean((previous.innerText || "").replace(/\uFEFF/g, ""), 200) : "";
+        if (before) text = `${before} / ${text}`;
+      }
       return clean(text, 300);
     };
 
@@ -124,6 +131,7 @@
         if (tag === "select") {
           control.options = [...el.options].slice(0, 40).map((option) => clean(option.text, 120));
           control.selected = clean(el.selectedOptions[0]?.text, 120);
+          control.context = contextOf(el);
         } else if (tag === "input" && (type === "checkbox" || type === "radio")) {
           control.checked = Boolean(el.checked);
           control.optionValue = clean(el.value, 120);
@@ -136,18 +144,91 @@
           control.maxLength = el.maxLength > 0 ? el.maxLength : 0;
           control.context = contextOf(el);
         } else if (el.isContentEditable || type === "textbox") {
-          control.value = clean(el.innerText);
+          control.editable = true;
+          control.value = clean(String(el.innerText || "").replace(/\uFEFF/g, ""));
           control.context = contextOf(el);
         }
         return control;
       });
+
+    // Aufgabentext mit Platzhaltern: jedes Feld steht als [[ref]] genau dort,
+    // wo es auf der Seite steht. Auswahlfelder bringen ihre Optionen mit:
+    // [[ref: scam | fake]]. So weiß das Modell, welche Lücke welche ist.
+    const fieldRefs = new Map();
+    for (const control of controls) {
+      const isButton = control.tag === "button" || control.type === "button" || control.type === "submit";
+      if (!isButton) fieldRefs.set(control.ref, control);
+    }
+    const fieldEls = deepAll("[data-faulkob-ref]").filter((el) => fieldRefs.has(el.getAttribute("data-faulkob-ref")));
+
+    const commonAncestor = (elements) => {
+      if (!elements.length) return null;
+      let node = elements[0].parentElement;
+      while (node && !elements.every((el) => node.contains(el))) node = node.parentElement;
+      return node;
+    };
+    // Bekannte Plattformen zuerst (Helbling: #exerciseContent), sonst der kleinste
+    // gemeinsame Block aller Felder, plus Überschrift davor.
+    let taskRoot = document.querySelector("#exerciseContent") || commonAncestor(fieldEls);
+    if (taskRoot && taskRoot !== document.body && (taskRoot.innerText || "").trim().length < 200) {
+      taskRoot = taskRoot.parentElement || taskRoot;
+    }
+
+    const BLOCK_DISPLAY = /^(block|flex|grid|table|list-item|table-row|flow-root)$/;
+    const taskParts = [];
+    const walkTask = (node, depth, inRow = false) => {
+      if (depth > 80) return;
+      if (node.nodeType === Node.TEXT_NODE) {
+        taskParts.push(node.nodeValue.replace(/\uFEFF/g, ""));
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const el = node;
+      if (SKIP_TAGS.has(el.tagName)) return;
+      const ref = el.getAttribute("data-faulkob-ref");
+      if (ref && fieldRefs.has(ref)) {
+        const control = fieldRefs.get(ref);
+        if (control.tag === "select") {
+          const options = (control.options || []).filter(Boolean).join(" | ");
+          taskParts.push(` [[${ref}: ${options}]] `);
+        } else if (control.type === "checkbox" || control.type === "radio") {
+          taskParts.push(` [[${ref}]] `);
+        } else {
+          taskParts.push(control.value ? ` [[${ref} = ${control.value}]] ` : ` [[${ref}]] `);
+        }
+        return;
+      }
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") return;
+      // Kinder einer Flex-Zeile stehen nebeneinander, auch wenn der Browser sie
+      // als Block zählt (z. B. „Prof“ und die Antwort im Dialog).
+      const isBlock = (!inRow && BLOCK_DISPLAY.test(style.display)) || el.tagName === "BR";
+      const isSpaced = !isBlock && style.display !== "inline";
+      const rowChildren = /flex$/.test(style.display) && !/column/.test(style.flexDirection);
+      if (isBlock) taskParts.push("\n");
+      else if (isSpaced) taskParts.push(" ");
+      const children = el.shadowRoot ? [...el.shadowRoot.childNodes, ...el.childNodes] : el.childNodes;
+      for (const child of children) walkTask(child, depth + 1, rowChildren);
+      if (isBlock) taskParts.push("\n");
+      else if (isSpaced) taskParts.push(" ");
+    };
+    if (taskRoot && fieldEls.length) walkTask(taskRoot, 0);
+    const task = taskParts
+      .join("")
+      .replace(/[ \t\u00a0]+/g, " ")
+      .replace(/ *\n */g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+      .slice(0, MAX_TEXT);
 
     return {
       isTop: window === window.top,
       title: document.title,
       url: location.href,
       refBase,
-      text: [document.body?.innerText || "", ...shadowTexts].join("\n\n").slice(0, MAX_TEXT),
+      text: [document.body?.innerText || "", ...shadowTexts].join("\n\n").replace(/\uFEFF/g, "").slice(0, MAX_TEXT),
+      task,
+      taskRoot: taskRoot ? `${taskRoot.tagName.toLowerCase()}${taskRoot.id ? `#${taskRoot.id}` : ""}` : "",
       controls,
     };
   }
@@ -431,7 +512,7 @@
     const ref = String(options?.ref || "");
     const probe = Boolean(options?.probe);
     const BLOCK =
-      /abmelden|ausloggen|logout|löschen|loeschen|delete|zurücksetzen|zuruecksetzen|reset|verwerfen|abbrechen|cancel|zurück|zurueck|previous|\bback\b|konto|passwort|bezahlen|kaufen|beenden|verlassen/i;
+      /abmelden|ausloggen|logout|löschen|loeschen|delete|zurücksetzen|zuruecksetzen|reset|verwerfen|abbrechen|cancel|zurück|zurueck|previous|\bback\b|konto|passwort|bezahlen|kaufen|beenden|verlassen|schließen|schliessen|\bclose\b/i;
     const PRIORITY = [
       /nächste aufgabe|naechste aufgabe|nächste übung|naechste uebung|nächste frage|naechste frage|neue aufgabe|next (exercise|task|question|assignment)/i,
       /\bnächste\b|\bnaechste\b|\bnext\b|\bfortsetzen\b|\bcontinue\b/i,

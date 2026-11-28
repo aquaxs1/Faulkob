@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Faulkob Prüfstand – Helbling-Attrappe</title>
+  <!-- Nachbau des Aufbaus von helbling-ezone.com (Version 4.8.1, Angular 14), wie er
+       in zwei Exporten vom 28.11.2026 zu sehen war. Texte sind eigene Beispielsätze. -->
+  <style>
+    body { background: #f3f4f5; color: #222; font: 15px/1.6 "Segoe UI", system-ui, sans-serif; margin: 0; }
+    header nav a { margin-right: 18px; color: #fff; }
+    header { background: #333; padding: 10px 20px; }
+    #main { display: grid; grid-template-columns: minmax(0,1fr) 420px; gap: 20px; padding: 20px; }
+    #exercise_section { background: #fff; border: 1px solid #ddd; padding: 16px; position: relative; }
+    .blueWhiteButton { border: 1px solid #1a62a8; padding: 6px 10px; color: #1a62a8; text-decoration: none; }
+    .instruction p { font-weight: 600; }
+    .res-grid-layout { display: grid; grid-template-columns: repeat(2, 260px); }
+    .res-ex-gap { display: inline-block; border-bottom: 1px solid #333; }
+    .res-ex-inner-gap { display: inline-block; min-width: 23px; min-height: 24px; }
+    .static-text { background: lightgray; padding: 4px 10px; }
+    .button-row { background: #eee; padding: 10px; text-align: right; }
+    .main-button { font: inherit; border: 1px solid #1a62a8; background: #fff; color: #1a62a8; padding: 4px 12px; }
+    #log { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, Consolas, monospace; background: #111; color: #eee; padding: 12px; border-radius: 10px; }
+    .ok { color: #4fe08a; } .bad { color: #ff6b6b; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="#home">HOME</a><a href="#klassen">KLASSEN</a><a href="#training">TRAINING</a><a href="#mitteilungen">MITTEILUNGEN</a><a href="#faq">FAQ</a>
+    </nav>
+  </header>
+  <div id="main" role="main">
+    <section id="exercise_section" class="layer">
+      <h1>Vocabulary and dialogue (Attrappe)</h1>
+      <div>MORE! (Attrappe) | Unit 1, Cyber Homework 1</div>
+      <div style="position:absolute; top:16px; right:16px;"><a href="#schliessen" id="schliessen" class="blueWhiteButton">Schließen</a></div>
+
+      <app-root><app-exercise-view><div id="exerciseViewer" class="viewer-content"><desktop-viewer>
+        <div class="exercise-container ql-editor"><div class="exercise-content-container" aria-hidden="false">
+          <div class="exercise-content" lang="en">
+            <div id="exerciseContent" class="exercise-content-full">
+              <h2 class="instruction"><p>Choose the correct word.</p></h2>
+              <div class="res-grid-layout">
+                <div class="res-grid-layout-item"><p>Where was the cat?</p></div>
+                <div class="res-grid-layout-item"><p>It was under the <span class="dropdown-embed"><select id="dropdown_0" aria-label="Auswahl anzeigen"><option disabled selected value=""></option><option value="table">table</option><option value="cloud">cloud</option></select></span>.</p></div>
+                <div class="res-grid-layout-item"><p>What did it eat?</p></div>
+                <div class="res-grid-layout-item"><p>It ate some <span class="dropdown-embed"><select id="dropdown_1" aria-label="Auswahl anzeigen"><option disabled selected value=""></option><option value="fish">fish</option><option value="stones">stones</option></select></span> for lunch.</p></div>
+              </div>
+
+              <h2 class="instruction"><p>Write a–c in the gaps to complete the dialogue.</p></h2>
+              <div class="static-text">
+                <p><span style="display:flex;"><span style="width:25px;display:inline-block;"><b>a</b></span><span style="display:inline-block;">At seven o'clock, before school.</span></span></p>
+                <p><span style="display:flex;"><span style="width:25px;display:inline-block;"><b>b</b></span><span style="display:inline-block;">Yes, I walk there with my sister.</span></span></p>
+                <p><span style="display:flex;"><span style="width:25px;display:inline-block;"><b>c</b></span><span style="display:inline-block;">Do you like it there?</span></span></p>
+              </div>
+              <div class="element-line-height">
+                <p><span style="display:flex;"><span style="width:120px;display:inline-block;"><b>Anna</b></span><span style="display:inline-block;">When do you get up?</span></span></p>
+                <p><span style="display:flex;"><span style="width:120px;display:inline-block;"><b>Ben</b></span><span style="display:inline-block;"><span class="gap-embed">&#xFEFF;<span class="res-ex-gap"><span id="gap_0" tabindex="0" spellcheck="false" class="res-ex-inner-gap" contenteditable="true" autocapitalize="none" aria-label="Lücke"></span></span></span></span></span></p>
+                <p><span style="display:flex;"><span style="width:120px;display:inline-block;"><b>Anna</b></span><span style="display:inline-block;">Do you go to school on foot?</span></span></p>
+                <p><span style="display:flex;"><span style="width:120px;display:inline-block;"><b>Ben</b></span><span style="display:inline-block;"><span class="gap-embed">&#xFEFF;<span class="res-ex-gap"><span id="gap_1" tabindex="0" spellcheck="false" class="res-ex-inner-gap" contenteditable="true" autocapitalize="none" aria-label="Lücke"></span></span></span></span></span></p>
+                <p><span style="display:flex;"><span style="width:120px;display:inline-block;"><b>Anna</b></span><span style="display:inline-block;">My school is in the city centre. <span class="gap-embed">&#xFEFF;<span class="res-ex-gap"><span id="gap_2" tabindex="0" spellcheck="false" class="res-ex-inner-gap" contenteditable="true" autocapitalize="none" aria-label="Lücke"></span></span></span></span></span></p>
+              </div>
+            </div>
+          </div>
+          <!-- Helbling hat einen zweiten, unsichtbaren "Abgeben"-Block ohne <button>. -->
+          <div id="caluationButtonRow" class="button-row" style="visibility:hidden;"><div class="main-button tertiary-button"><span class="button-text">Abgeben</span></div></div>
+          <div class="button-row"><button class="main-button tertiary-button" id="abgeben"><span class="button-text">Abgeben</span></button></div>
+        </div></div>
+      </desktop-viewer></div></app-exercise-view></app-root>
+    </section>
+    <div id="log">bereit.</div>
+  </div>
+  <form id="cookiebanner" role="dialog" aria-label="Cookie-Einstellungen" style="display:none"><button type="button">Alle akzeptieren</button></form>
+
+  <script src="../page-actions.js"></script>
+  <script>
+    // Wie Angular: das Modell liest die Lücken bei "input", die Auswahl bei "change".
+    const model = {};
+    const clicks = { abgeben: 0, schliessen: 0 };
+    for (const gap of document.querySelectorAll(".res-ex-inner-gap")) {
+      gap.addEventListener("input", () => { model[gap.id] = gap.textContent.replace(/﻿/g, "").trim(); });
+    }
+    for (const select of document.querySelectorAll("select")) {
+      select.addEventListener("change", () => { model[select.id] = select.value; });
+    }
+    document.getElementById("abgeben").addEventListener("click", () => { clicks.abgeben += 1; });
+    document.getElementById("schliessen").addEventListener("click", (event) => { event.preventDefault(); clicks.schliessen += 1; });
+
+    const log = document.getElementById("log");
+    let failures = 0;
+    const write = (text, tone = "") => {
+      const line = document.createElement("div");
+      if (tone) line.className = tone;
+      line.textContent = text;
+      log.append(line);
+    };
+    const check = (name, condition, detail = "") => {
+      if (!condition) failures += 1;
+      write(`${condition ? "OK  " : "FEHL"} ${name}${detail ? ` – ${detail}` : ""}`, condition ? "ok" : "bad");
+    };
+
+    function runTest() {
+      log.replaceChildren();
+      failures = 0;
+      const page = window.FaulkobPage.extract();
+      const selects = page.controls.filter((c) => c.tag === "select");
+      const gaps = page.controls.filter((c) => c.editable);
+      const refOf = (id) => document.getElementById(id).getAttribute("data-faulkob-ref");
+      write(`extract(): ${page.controls.length} Bedienelemente, Aufgabenblock ${page.taskRoot}`);
+      write(page.task);
+
+      check("Aufgabenblock ist #exerciseContent", page.taskRoot === "div#exerciseContent", page.taskRoot);
+      check("2 Auswahlfelder", selects.length === 2, String(selects.length));
+      check("3 Lücken als bearbeitbar erkannt", gaps.length === 3, String(gaps.length));
+      check("Unsichtbarer Abgabe-Block nicht gelesen", page.controls.filter((c) => /Abgeben/.test(c.label)).length === 1);
+      check("Auswahl mit Optionen an ihrer Stelle", page.task.includes(`It was under the [[${refOf("dropdown_0")}: table | cloud]]`), "");
+      check("Auswahl hat Satz als Kontext", /It was under the/.test(selects[0]?.context || ""), selects[0]?.context || "");
+      check("Lücke steht hinter dem Sprecher", page.task.includes(`Ben [[${refOf("gap_0")}]]`), "");
+      check("Lücke am Satzende", page.task.includes(`city centre. [[${refOf("gap_2")}]]`), "");
+      check("Buchstabe und Satz in einer Zeile", page.task.includes("a At seven o'clock, before school."), "");
+      check("Lücken-Kontext enthält die Frage davor", /When do you get up\? \/ Ben/.test(gaps[0]?.context || ""), gaps[0]?.context || "");
+      check("Navigation nicht im Aufgabentext", !page.task.includes("MITTEILUNGEN"));
+      check("Kein Zeichen U+FEFF im Text", !page.task.includes("﻿") && !page.text.includes("﻿"));
+
+      const plan = [
+        { ref: refOf("dropdown_0"), value: "table" },
+        { ref: refOf("dropdown_1"), value: "fish" },
+        { ref: refOf("gap_0"), value: "a" },
+        { ref: refOf("gap_1"), value: "b" },
+        { ref: refOf("gap_2"), value: "c" },
+      ];
+      const report = window.FaulkobPage.fill(plan);
+      write(`fill(): ${report.applied.length} eingetragen, ${report.skipped.length} übersprungen`);
+      check("Alle 5 eingetragen", report.applied.length === 5 && report.missing.length === 0, JSON.stringify(report.skipped));
+      check("Modell kennt die Auswahl", model.dropdown_0 === "table" && model.dropdown_1 === "fish", JSON.stringify(model));
+      check("Modell kennt die Lücken", model.gap_0 === "a" && model.gap_1 === "b" && model.gap_2 === "c", JSON.stringify(model));
+      check("Lücke enthält nur den Buchstaben", document.getElementById("gap_1").textContent === "b", document.getElementById("gap_1").textContent);
+
+      const again = window.FaulkobPage.extract();
+      check("Eingetragene Lücke im Aufgabentext sichtbar", again.task.includes(`[[${document.getElementById("gap_0").getAttribute("data-faulkob-ref")} = a]]`), "");
+
+      const submitProbe = window.FaulkobPage.submit({ probe: true });
+      check("Abgabe-Knopf gefunden", submitProbe.found && submitProbe.label === "Abgeben" && submitProbe.rank === 0, JSON.stringify(submitProbe));
+      const advanceProbe = window.FaulkobPage.advance({ probe: true });
+      check("„Schließen“ ist nie der Weiter-Knopf", !advanceProbe.found || !/schließen/i.test(advanceProbe.label), JSON.stringify(advanceProbe));
+      const confirmProbe = window.FaulkobPage.confirmSubmit({ probe: true });
+      check("Versteckter Cookie-Dialog ist keine Rückfrage", confirmProbe.found === false, confirmProbe.label || "");
+
+      const clicked = window.FaulkobPage.submit({ probe: false });
+      check("Abgeben geklickt", clicked.clicked && clicks.abgeben === 1, String(clicks.abgeben));
+      check("Schließen nie geklickt", clicks.schliessen === 0, String(clicks.schliessen));
+
+      write(failures === 0 ? "ALLES GRÜN." : `${failures} Prüfung(en) fehlgeschlagen.`, failures === 0 ? "ok" : "bad");
+    }
+    runTest();
+  </script>
+</body>
+</html>
