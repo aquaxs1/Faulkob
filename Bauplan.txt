@@ -17,13 +17,16 @@ ERLEDIGT (0.4 bis 0.5.1)
     fragt jetzt wie Helbling nach.
 [x] Export als eigene Erweiterung "Faulkob Export" (ohne Setup und Modell),
     mit Freigabe für Frames fremder Domains (0.5.3)
-[ ] Auf Helbling exportieren (DU): je Reading, Writing, Bildaufgabe drei
-    Exporte: vor der Abgabe, mit offener Rückfrage, nach der Bestätigung.
-[ ] Exporte auswerten (ICH): wie Helbling Aufgaben, Felder, Lesetexte, Bilder,
-    Rückfrage und Weiter-Knopf darstellt. Ergebnis in HELBLING.txt festhalten.
-[ ] Helbling-Domains in host_permissions, falls die Übung in fremden Frames steckt
-[ ] Rückfrage und Weiter-Knopf an die echten Helbling-Texte anpassen,
-    Helbling-Attrappe im Prüfstand nach dem Export nachbauen
+[x] Erste Exporte (2 Übungen vor der Abgabe) ausgewertet -> HELBLING.txt
+[x] Helbling-Domains in host_permissions: nicht nötig, alles in einem Frame
+[x] Aufgabentext mit [[ref]]-Platzhaltern an der Stelle jedes Feldes (0.5.4)
+[x] Helbling-Lücken (contenteditable span) im Testlauf ohne KI beschreiben
+[x] Helbling-Attrappe im Prüfstand (extension/test/helbling-test.html)
+[ ] Weitere Exporte (DU): Rückfrage offen, nach der Bestätigung, Hausübung
+    mit Übungsliste (Seite hinter "Schließen"), ein Writing, eine Bildaufgabe
+[ ] Automatik für Helbling: nach der Abgabe über "Schließen" zur Hausübung und
+    die nächste offene Übung öffnen (braucht den Export der Übungsliste)
+[ ] Rückfrage an den echten Helbling-Text anpassen (braucht den Export)
 
 0.6.0 – AUFGABENTYPEN (READING, WRITING, BILD)
 [ ] Grenzen anheben: Antwort bis 6000 Zeichen für Writing-Felder,

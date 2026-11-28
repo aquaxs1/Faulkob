@@ -394,6 +394,7 @@ async function readActivePage() {
 
   const seen = new Set();
   const parts = [];
+  const tasks = [];
   const controls = [];
   for (const frame of [top, ...frames.filter((frame) => frame !== top)]) {
     const text = frame.text.trim();
@@ -401,6 +402,7 @@ async function readActivePage() {
       seen.add(text);
       parts.push(frame === top ? text : `--- Eingebetteter Bereich ---\n${text}`);
     }
+    if (frame.task) tasks.push(frame.task);
     controls.push(...frame.controls);
   }
 
@@ -413,6 +415,7 @@ async function readActivePage() {
     url: top.url,
     refBase: top.refBase,
     text,
+    task: tasks.join("\n\n").slice(0, 12000),
     controls: controls.slice(0, 120),
   };
 }
@@ -498,7 +501,7 @@ function dryRunPlan(page) {
       fills.push({ ref: control.ref, value: "true", label: control.label, tag, type });
     } else if (type === "checkbox") {
       fills.push({ ref: control.ref, value: "true", label: control.label, tag, type });
-    } else if (tag === "input" || tag === "textarea" || type === "textbox") {
+    } else if (tag === "input" || tag === "textarea" || type === "textbox" || control.editable) {
       counter += 1;
       fills.push({ ref: control.ref, value: `Faulkob Testeingabe ${counter}`, label: control.label, tag, type });
     }

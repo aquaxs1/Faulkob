@@ -139,6 +139,7 @@
       if (!top) return { error: "Seite konnte nicht gelesen werden." };
       const seen = new Set();
       const parts = [];
+      const tasks = [];
       const controls = [];
       for (const frame of [top, ...frames.filter((frame) => frame !== top)]) {
         const text = String(frame.text || "").trim();
@@ -146,10 +147,11 @@
           seen.add(text);
           parts.push(frame === top ? text : `--- Eingebetteter Bereich ---\n${text}`);
         }
+        if (frame.task) tasks.push({ frame: frame.url, root: frame.taskRoot, task: frame.task });
         controls.push(...frame.controls);
       }
       const text = parts.join("\n\n");
-      return { title: top.title, url: top.url, chars: text.length, text: text.slice(0, 40000), controls };
+      return { title: top.title, url: top.url, chars: text.length, text: text.slice(0, 40000), tasks, controls };
     } catch (error) {
       return { error: String(error?.message || error) };
     }

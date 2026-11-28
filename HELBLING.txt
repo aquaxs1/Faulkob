@@ -1,0 +1,57 @@
+HELBLING E-ZONE – WIE DIE AUFGABEN AUFGEBAUT SIND
+=================================================
+Stand: zwei Exporte vom 28.11.2026 (helbling-ezone.com, "Powered by HELBLING 4.8.1"),
+beide aus "MORE! 4 (LP 2023) | Unit 2, Cyber Homework 5", jeweils VOR der Abgabe.
+Nachbau für die Tests: extension/test/helbling-test.html
+
+SEITE
+- Adresse: https://helbling-ezone.com/?eid=<Übung>&cid=..&uid=..&asgid=<Hausübung>&unn=students
+  Die Übungen einer Hausübung haben fortlaufende eid (z. B. 232899, 232900).
+- Ein einziger Frame. Keine iframes, kein Shadow-DOM. Faulkob braucht keine
+  zusätzlichen host_permissions.
+- Die Übung ist eine Angular-14-App (<app-root> > <app-exercise-view> >
+  <desktop-viewer>) mitten in der normalen e-zone-Seite.
+- Übungstext: div#exerciseContent (innerhalb eines eigenen Scroll-Bereichs
+  .exercise-content). Arbeitsanweisung: h2.instruction.
+- Außerhalb der Übung: Navigation (HOME, KLASSEN, TRAINING, MITTEILUNGEN, FAQ),
+  Titel (h1), Kurs-Zeile, Link "Schließen" (a.blueWhiteButton) zurück zur
+  Hausübung, Fußzeile, Cookie-Banner (form#cookiebanner role=dialog, versteckt).
+
+FELDARTEN
+1. Auswahl im Satz ("Choose the correct word")
+   <span class="dropdown-embed"><select id="dropdown_N" aria-label="Auswahl anzeigen">
+   erste Option leer und disabled, dann die Wörter.
+   Die Beschriftung ist bei allen gleich und damit nutzlos: die Zuordnung geht
+   nur über die Stelle im Satz.
+2. Lücke im Text ("Write a–f in the gaps")
+   <span class="gap-embed">U+FEFF<span class="res-ex-gap"><span id="gap_N"
+     class="res-ex-inner-gap" contenteditable="true" aria-label="Lücke">
+   Leer, ca. 23 x 24 px. Ohne role-Attribut. Davor steht ein unsichtbares
+   Zeichen U+FEFF, das Faulkob herausfiltert.
+   Dialoge: <p><span style="display:flex"><b>Sprecher</b><span>Text oder Lücke</span>
+   Auswahltexte (a, b, c …) in div.static-text, Buchstabe und Satz nebeneinander.
+   Achtung: In der Übung stand "a–f", es gab aber a–h und 8 Lücken.
+
+ABGABE
+- Sichtbar: <button class="main-button tertiary-button"><span class="button-text">Abgeben</span>
+- Zusätzlich ein versteckter Block div#caluationButtonRow mit demselben Text
+  (visibility: hidden, kein <button>). Faulkob ignoriert ihn.
+- Es gibt keinen "Weiter"/"Nächste Aufgabe"-Knopf auf der Übungsseite. Der Weg
+  zur nächsten Übung führt vermutlich über "Schließen" zurück zur Hausübung.
+  Darum blieb die Automatik nach der ersten Aufgabe stehen.
+
+WAS FAULKOB DARAUS MACHT (0.5.4)
+- extract() liefert einen Aufgabentext aus #exerciseContent, in dem jedes Feld an
+  seiner Stelle steht: "It was a [[ref: scam | fake]] ." bzw. "Prof [[ref]]".
+  Das Modell ordnet damit über die Stelle zu, nicht über die Reihenfolge.
+- Lücken (contenteditable ohne role) gelten als "editable" und werden auch im
+  Testlauf ohne KI beschrieben.
+- Der Prompt verlangt das Antwortformat der Aufgabe (z. B. nur Buchstaben).
+- "Schließen" wird nie als Weiter-Knopf geklickt.
+
+NOCH OFFEN (braucht weitere Exporte)
+1. Rückfrage nach "Abgeben": Export, während sie offen ist.
+2. Ansicht nach der Bestätigung: Export (Ergebnis, Punkte, Knöpfe).
+3. Hausübung mit der Liste der Übungen (die Seite hinter "Schließen"):
+   Export, damit die Automatik die nächste offene Übung öffnen kann.
+4. Je ein Writing (langer Text) und eine Aufgabe mit Bild.
