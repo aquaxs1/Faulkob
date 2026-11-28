@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Faulkob Export – Prüfstand</title>
+  <style>
+    body { background: #050806; color: #f2f5f2; font: 15px/1.5 system-ui, Segoe UI, sans-serif; margin: 0; padding: 20px; }
+    h1 { font-size: 1.15rem; margin: 0 0 0.2rem; }
+    p.sub { color: rgba(242,245,242,.62); margin: 0 0 1rem; }
+    .grid { display: grid; grid-template-columns: 380px minmax(0,1fr) minmax(0,1fr); gap: 18px; align-items: start; }
+    .box { border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px; }
+    iframe { width: 100%; height: 50vh; border: 0; border-radius: 10px; background: #0b0f0c; }
+    #log { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, Consolas, monospace; }
+    .ok { color: #4fe08a; } .bad { color: #ff6b6b; } .warn { color: #c9a227; }
+  </style>
+</head>
+<body>
+  <h1>Faulkob Export – Prüfstand</h1>
+  <p class="sub">Lädt das echte Export-Popup, hängt es an eine Attrappe mit Rückfrage-Dialog und einem
+    Frame einer fremden Domain und prüft Export und Freigabe. Öffnen als
+    chrome-extension://&lt;ID&gt;/test/export-test.html. Dauert wenige Sekunden.</p>
+  <div class="grid">
+    <div class="box" id="popup-host">lade …</div>
+    <div class="box"><iframe id="frame" title="Attrappe"></iframe></div>
+    <div class="box"><div id="log">bereit.</div></div>
+  </div>
+
+  <script src="../page-actions.js"></script>
+  <script>
+    const log = document.getElementById("log");
+    let failures = 0;
+    const write = (text, tone = "") => {
+      const line = document.createElement("div");
+      if (tone) line.className = tone;
+      line.textContent = text;
+      log.append(line);
+    };
+    const check = (name, condition, detail = "") => {
+      if (!condition) failures += 1;
+      write(`${condition ? "OK  " : "FEHL"} ${name}${detail ? ` – ${detail}` : ""}`, condition ? "ok" : "bad");
+    };
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    async function waitFor(condition, ms) {
+      const started = Date.now();
+      while (Date.now() - started < ms) {
+        if (condition()) return true;
+        await pause(100);
+      }
+      return false;
+    }
+
+    const UEBUNG = `<!doctype html><html lang="de"><head><meta charset="utf-8"></head><body>
+  <h3>Reading – Unit 3</h3>
+  <p>Read the text and answer the questions.</p>
+  <label for="a1">1. Where does Tom live?</label> <input id="a1" type="text" value="in London">
+  <label><input type="radio" name="tf" value="true" checked> true</label>
+  <label><input type="radio" name="tf" value="false"> false</label>
+  <img alt="Bild zur Aufgabe" width="120" height="80" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='80'><rect width='120' height='80' fill='teal'/></svg>">
+  <iframe src="https://helbling.invalid/uebung/4711" width="200" height="80"></iframe>
+  <button type="button" id="abgeben">Abgeben</button>
+  <div role="dialog" aria-modal="true"><p>Wirklich abgeben?</p><button type="button">Abbrechen</button> <button type="button" id="ja">Ja, abgeben</button></div>
+  <script src="../page-actions.js"><\/script>
+  <script>
+    window.klicks = 0;
+    for (const b of document.querySelectorAll("button")) b.addEventListener("click", () => { window.klicks += 1; });
+  <\/script>
+</body></html>`;
+
+    (async () => {
+      log.replaceChildren();
+      const frame = document.getElementById("frame");
+      await new Promise((resolve) => {
+        frame.addEventListener("load", resolve, { once: true });
+        frame.srcdoc = UEBUNG;
+      });
+      await waitFor(() => Boolean(frame.contentWindow.FaulkobPage), 5000);
+      check("Attrappe geladen", Boolean(frame.contentWindow.FaulkobPage));
+
+      // chrome.* nachbilden
+      const real = frame.contentWindow.FaulkobPage;
+      const mapping = new Map(Object.keys(real).map((name) => [window.FaulkobPage[name], real[name]]));
+      const requested = [];
+      let granted = [];
+      window.chrome = {
+        runtime: { getManifest: () => ({ name: "Faulkob Export", version: "1.0.0" }) },
+        tabs: {
+          query: async () => [{ id: 1, windowId: 1, url: "https://ezone.test/aufgabe", title: "Attrappe" }],
+          captureVisibleTab: async () => "data:image/jpeg;base64,AAAA",
+        },
+        scripting: {
+          executeScript: async ({ func, args }) => {
+            const fn = mapping.get(func);
+            if (!fn) throw new Error("Unbekannte Funktion im Prüfstand.");
+            return [{ frameId: 0, result: fn(...(args || [])) }];
+          },
+        },
+        permissions: {
+          getAll: async () => ({ origins: granted }),
+          request: async ({ origins }) => {
+            requested.push(...origins);
+            granted = [...new Set([...granted, ...origins])];
+            return true;
+          },
+          remove: async ({ origins }) => {
+            granted = granted.filter((origin) => !origins.includes(origin));
+            return true;
+          },
+        },
+      };
+
+      // Popup-Markup und Skripte laden
+      const markup = await (await fetch("../popup.html")).text();
+      const doc = new DOMParser().parseFromString(markup, "text/html");
+      const host = document.getElementById("popup-host");
+      host.replaceChildren(...[...doc.body.children].filter((node) => node.tagName !== "SCRIPT").map((node) => document.importNode(node, true)));
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "../popup.css";
+      document.head.append(link);
+      for (const src of ["../export.js", "../popup.js"]) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = src;
+          script.onload = resolve;
+          script.onerror = () => reject(new Error(`${src} fehlt`));
+          document.body.append(script);
+        });
+      }
+      const $ = (id) => document.getElementById(id);
+
+      $("export").click();
+      await waitFor(() => /Gespeichert|Seite/.test($("state").textContent) && !$("export").disabled, 10000);
+      write(`Status: ${$("state").textContent}`);
+      const data = window.faulkobLastExport;
+      check("Export erstellt", Boolean(data));
+      check("Status nennt die Datei", /Faulkob-Export\/ezone\.test_/.test($("state").textContent), $("state").textContent);
+      check("Nichts geklickt", frame.contentWindow.klicks === 0, String(frame.contentWindow.klicks));
+      if (data) {
+        const html = data.frames[0].html;
+        check("DOM mit Feldwert", /data-fk-value="in London"/.test(html));
+        check("Optionsfeld angekreuzt", /value="true" checked=""[^>]*data-fk-checked="true"|data-fk-checked="true"/.test(html));
+        check("Bild erfasst", data.summary.images >= 1, String(data.summary.images));
+        check("Rückfrage erkannt", data.probes.confirm.some((p) => p.found && /ja, abgeben/i.test(p.label)), "");
+        check("Fremder Frame gemeldet", data.unreadFrames.some((f) => f.src.startsWith("https://helbling.invalid/")), JSON.stringify(data.unreadFrames));
+        check("Bildschirmfoto", Boolean(data.screenshot.dataUrl));
+        check("Exporter benannt", data.exporter === "Faulkob Export 1.0.0", data.exporter);
+      }
+      check("Freigabe angeboten", !$("access").hidden && $("origins").textContent.includes("https://helbling.invalid"), $("origins").textContent);
+
+      const before = window.faulkobLastExport;
+      $("grant").click();
+      await waitFor(() => window.faulkobLastExport !== before && !$("export").disabled, 10000);
+      check("Nur die fremde Domain angefragt", requested.length === 1 && requested[0] === "https://helbling.invalid/*", requested.join(", "));
+      check("Nach Freigabe neu exportiert", window.faulkobLastExport !== before);
+      await waitFor(() => !$("granted").hidden, 2000);
+      check("Freigabe angezeigt", $("granted").textContent.includes("helbling.invalid"), $("granted").textContent);
+
+      $("revoke").click();
+      await waitFor(() => $("revoke").hidden, 2000);
+      check("Freigabe zurückgenommen", granted.length === 0 && $("revoke").hidden, granted.join(", "));
+
+      write(failures === 0 ? "ALLES GRÜN." : `${failures} Prüfung(en) fehlgeschlagen.`, failures === 0 ? "ok" : "bad");
+    })().catch((error) => {
+      write(`FEHLER: ${error.message}`, "bad");
+      write("1 Prüfung(en) fehlgeschlagen.", "bad");
+    });
+  </script>
+</body>
+</html>

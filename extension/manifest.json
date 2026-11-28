@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Faulkob – Control Panel",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Steuert den lokalen Faulkob-Dienst, füllt Übungsaufgaben aus, gibt ab, bestätigt Rückfragen, öffnet die nächste Aufgabe und exportiert Aufgaben zur Analyse.",
   "permissions": [
     "activeTab",
