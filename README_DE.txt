@@ -1,4 +1,4 @@
-FAULKOB 0.5.2 – WINDOWS CONTROL PANEL
+FAULKOB 0.5.3 – WINDOWS CONTROL PANEL
 =====================================
 
 WAS FAULKOB IST
@@ -9,6 +9,15 @@ WAS FAULKOB IST
 - Chrome-Popup als Control Panel mit Status, Start, Stopp, Aufgabenanalyse,
   automatischer Eingabe, automatischer Abgabe und Automatik über mehrere Aufgaben.
 - Keine kostenpflichtige KI-API, alles läuft auf deinem PC.
+
+NEU IN 0.5.3
+- Eigene Erweiterung "Faulkob Export" im Ordner export-extension: nur der
+  Export, ohne Setup, ohne Ollama, ohne Modell. Siehe "FAULKOB EXPORT" unten.
+- Steckt die Übung in einem Frame einer fremden Domain, bietet Faulkob Export
+  an, genau diese Domain freizugeben, und exportiert danach neu. Freigaben
+  lassen sich im Popup wieder zurücknehmen.
+- Der Export im Control Panel benutzt jetzt dieselbe Datei (export.js) wie
+  Faulkob Export.
 
 NEU IN 0.5.2
 - Setup per Doppelklick: Setup-Faulkob.bat startet das PowerShell-Setup, ohne
@@ -140,8 +149,25 @@ SELBSTTESTS (ohne KI)
   von Faulkob kopieren und chrome-extension://<ID>/test/popup-test.html öffnen.
   Der Prüfstand fährt das echte Popup über zwei Aufgaben einer Attrappe; das
   Protokoll rechts muss mit "ALLES GRÜN." enden.
+- Kopien prüfen: page-actions.js und export.js müssen in "extension" und
+  "export-extension" gleich sein:
+      node export-extension\test\sync-test.mjs
 - Plan-Job des lokalen Dienstes prüfen (ohne Ollama, ohne Modell):
       node "%LOCALAPPDATA%\Faulkob\local-server\test\solve-test.mjs"
+
+FAULKOB EXPORT (eigene Erweiterung, ohne Setup und ohne Modell)
+Wer nur Aufgaben exportieren will, braucht weder Setup noch Ollama noch Modell.
+1. chrome://extensions öffnen, Entwicklermodus aktivieren.
+2. "Entpackte Erweiterung laden" und den Ordner "export-extension" aus dem
+   entpackten ZIP wählen.
+3. Aufgabe öffnen, Symbol "Faulkob Export" anklicken, "Aufgabe exportieren".
+4. Erscheint "Zugriff erlauben und neu exportieren": die Übung steckt in einem
+   Frame einer anderen Domain. Knopf klicken und in Chrome bestätigen. Schließt
+   sich das Popup dabei, einfach noch einmal öffnen und exportieren.
+Die Datei landet in Downloads\Faulkob-Export\. Sie ist dieselbe wie beim
+Export aus dem Control Panel. Beide Erweiterungen können gleichzeitig geladen
+sein. Prüfstand: chrome-extension://<ID>/test/export-test.html öffnen, das
+Protokoll muss mit "ALLES GRÜN." enden.
 
 AUFGABE EXPORTIEREN (z. B. Helbling)
 Damit Faulkob an eine Plattform angepasst werden kann, braucht es Exporte echter

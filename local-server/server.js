@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import { spawn, execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "0.5.2";
+const VERSION = "0.5.3";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = process.env.FAULKOB_CONFIG || path.join(HERE, "..", "config.json");
 const LOG_PATH = process.env.FAULKOB_LOG || path.join(HERE, "..", "server.log");

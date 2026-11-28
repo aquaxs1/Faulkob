@@ -15,6 +15,8 @@ ERLEDIGT (0.4 bis 0.5.1)
 [x] Abgeben + Bestätigen: nach der Abgabe Rückfrage suchen und bestätigen,
     window.confirm im Abgabe-Frame mit OK beantworten. Prüfstand-Attrappe
     fragt jetzt wie Helbling nach.
+[x] Export als eigene Erweiterung "Faulkob Export" (ohne Setup und Modell),
+    mit Freigabe für Frames fremder Domains (0.5.3)
 [ ] Auf Helbling exportieren (DU): je Reading, Writing, Bildaufgabe drei
     Exporte: vor der Abgabe, mit offener Rückfrage, nach der Bestätigung.
 [ ] Exporte auswerten (ICH): wie Helbling Aufgaben, Felder, Lesetexte, Bilder,

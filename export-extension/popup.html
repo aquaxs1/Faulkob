@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Faulkob Export</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <header class="bar">
+      <img src="icons/icon-32.png" alt="">
+      <strong>Faulkob <em>Export</em></strong>
+      <span id="version" class="pill">v1.0.0</span>
+    </header>
+
+    <section class="card">
+      <p class="sub">Speichert die offene Aufgabe als Datei in <b>Downloads\Faulkob-Export</b>.
+        Kein Setup, kein KI-Modell. Der Export klickt nichts auf der Seite.</p>
+      <button id="export" class="btn btn-primary">Aufgabe exportieren</button>
+      <p id="state" class="state" role="status" hidden></p>
+    </section>
+
+    <section id="access" class="card warn" hidden>
+      <p class="sub">Die Übung steckt in Frames einer anderen Domain, die ohne Freigabe nicht gelesen werden können:</p>
+      <ul id="origins"></ul>
+      <button id="grant" class="btn">Zugriff erlauben und neu exportieren</button>
+      <p class="fine">Chrome fragt nach. Schließt sich das Fenster dabei, das Popup danach einfach noch einmal öffnen und exportieren.</p>
+    </section>
+
+    <section id="report" class="card" hidden>
+      <div id="rows" class="rows"></div>
+    </section>
+
+    <section class="card">
+      <p class="sub"><b>Pro Aufgabe drei Exporte:</b></p>
+      <ol class="steps">
+        <li>vor der Abgabe,</li>
+        <li>nach „Abgeben“, solange die Rückfrage offen ist,</li>
+        <li>nach der Bestätigung (Ergebnis oder nächste Aufgabe).</li>
+      </ol>
+      <p class="fine">Je ein Reading, ein Writing und eine Aufgabe mit Bild. Die Datei enthält den Seiteninhalt,
+        also auch deinen Namen. Passwörter und versteckte Felder werden ohne Wert gespeichert.</p>
+      <p id="granted" class="fine" hidden></p>
+      <button id="revoke" class="link" hidden>Alle Frame-Freigaben zurücknehmen</button>
+    </section>
+  </main>
+
+  <script src="page-actions.js"></script>
+  <script src="export.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
